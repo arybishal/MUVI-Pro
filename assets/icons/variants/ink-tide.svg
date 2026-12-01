@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>MUVI</title>
+  <!-- MUVI artwork (assets/branding/ink-tide), placed on the dark tile. -->
+  <rect width="1024" height="1024" fill="#08090B"/>
+  <image href="../../branding/ink-tide/muvi-emblem-transparent.png" x="48" y="48" width="928" height="928"/>
+</svg>
