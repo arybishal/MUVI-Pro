@@ -76,6 +76,7 @@ import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.Equalizer
 import androidx.compose.material.icons.outlined.Fullscreen
@@ -312,6 +313,14 @@ fun FullPlayer(vm: StudioViewModel, motionOrNull: PlayerMotion? = null) {
                         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() },
                     )
                     item?.let { Text(vm.spaceName(it.space).orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                }
+                if (current != null && current.id.startsWith("ytm:")) {
+                    IconButton(
+                        onClick = { vm.downloadPlayingTrack(current.id, current.title) },
+                        modifier = Modifier.size(48.dp).testTag("full-download-music"),
+                    ) {
+                        Icon(Icons.Outlined.Download, contentDescription = "Download music")
+                    }
                 }
                 PlayerStyleButton(vm)
                 Box {

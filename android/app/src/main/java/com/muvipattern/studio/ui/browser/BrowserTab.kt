@@ -558,28 +558,30 @@ fun BrowserTab(vm: StudioViewModel, bottomPadding: PaddingValues) {
                 tab.url.contains("fb.watch")
             )
         if (showDownloadButton) {
-            ExtendedFloatingActionButton(
+            Surface(
                 onClick = {
                     if (tab.detectedMedia.isEmpty()) sendToDownloader(tab.url)
                     else activeSheet = BrowserSheet.DOWNLOAD_PICKER
                 },
-                containerColor = MaterialTheme.colorScheme.primary,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(100),
+                shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 20.dp),
-                icon = {
+                    .padding(end = 16.dp, bottom = 20.dp)
+                    .size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     if (tab.detectedMedia.isNotEmpty()) {
                         BadgedBox(badge = { Badge { Text("${tab.detectedMedia.size}") } }) {
-                            Icon(Icons.Filled.Download, contentDescription = null)
+                            Icon(Icons.Filled.Download, contentDescription = "Download", modifier = Modifier.size(20.dp))
                         }
                     } else {
-                        Icon(Icons.Filled.Download, contentDescription = null)
+                        Icon(Icons.Filled.Download, contentDescription = "Download", modifier = Modifier.size(20.dp))
                     }
-                },
-                text = { Text("Download", fontWeight = FontWeight.SemiBold) },
-            )
+                }
+            }
         }
 
         // Fullscreen WebChrome video overlay

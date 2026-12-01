@@ -33,15 +33,15 @@ data class AndroidRelease(val version: String, val notes: String, val url: Strin
 
 /** Public, stable combined releases only. No maintainer credentials travel with the APK. */
 object UpdateRelease {
-    const val PAGE = "https://github.com/muvipattern/MUVI/releases/latest"
-    const val FEED = "https://api.github.com/repos/muvipattern/MUVI/releases/latest"
-    const val BETA_FEED = "https://api.github.com/repos/muvipattern/MUVI/releases?per_page=10"
+    const val PAGE = "https://github.com/arybishal/MUVI-Pro/releases/latest"
+    const val FEED = "https://api.github.com/repos/arybishal/MUVI-Pro/releases/latest"
+    const val BETA_FEED = "https://api.github.com/repos/arybishal/MUVI-Pro/releases?per_page=10"
     /** Release list responses (ten releases with notes) stay well below this. */
     const val MAX_RESPONSE = 2_000_000
     fun feed(channel: UpdateChannel) = if (channel == UpdateChannel.BETA) BETA_FEED else FEED
     /** True for X.Y.Z-beta.N builds. */
     fun isPrerelease(version: String) = Releases.isPrerelease(version)
-    private const val PREFIX = "https://github.com/muvipattern/MUVI/releases/download/"
+    private const val PREFIX = "https://github.com/arybishal/MUVI-Pro/releases/download/"
     /** X.Y.Z or X.Y.Z-beta.N (the shared core orders them): a beta is older than its final release and newer than the release before it. */
     fun newer(candidate: String, current: String): Boolean {
         require(Releases.isValid(candidate) && Releases.isValid(current)) { "Unsupported release version." }
@@ -64,10 +64,14 @@ object UpdateRelease {
         require(Regex(pattern).matches(tag)) { "Publish a combined vX.Y.Z release first." }
         val version = tag.removePrefix("v")
         val assets = json.getJSONArray("assets")
-        val matches = (0 until assets.length()).map { assets.getJSONObject(it) }
-            .filter { it.optString("name") == "MUVI-Android-$version.apk" }
-        require(matches.size == 1) { "This release has no signed Android APK." }
-        val asset = matches.single()
+        val assetList = (0 until assets.length()).map { assets.getJSONObject(it) }
+        val asset = assetList.firstOrNull { it.optString("name") == "MUVI-Pro-v$version-release.apk" }
+            ?: assetList.firstOrNull { it.optString("name") == "MUVI-Android-$version.apk" }
+            ?: assetList.firstOrNull {
+                val n = it.optString("name").lowercase()
+                n.endsWith(".apk") && !n.contains("debug")
+            }
+            ?: error("This release has no signed Android APK.")
         val url = asset.getString("browser_download_url")
         val uri = URI(url)
         require(url.startsWith("$PREFIX$tag/") && uri.userInfo == null && uri.fragment == null && uri.query == null) { "Unexpected APK download address." }

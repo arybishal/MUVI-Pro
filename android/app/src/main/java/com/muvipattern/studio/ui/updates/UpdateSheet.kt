@@ -136,24 +136,27 @@ fun updateHighlights(notes: String, max: Int = 3): List<String> = Releases.highl
 fun UpdateDialog(vm: StudioViewModel) {
     val version = vm.updatesFlow.updateDialogVersion ?: return
     val state = vm.updateState
-    val bullets = remember(state.notes) { updateHighlights(state.notes, 3) }
+    val bullets = remember(state.notes) { updateHighlights(state.notes, 30) }
     val colors = MaterialTheme.colorScheme
     val detail = if (state.size > 0) "${Format.bytes(state.size)} · your downloads and library stay." else "Your downloads and library stay."
     BasicAlertDialog(onDismissRequest = vm.updatesFlow::updateLater, modifier = Modifier.testTag(UiTags.UPDATE_DIALOG)) {
-        Surface(shape = RoundedCornerShape(28.dp), color = colors.surface, tonalElevation = 6.dp, modifier = Modifier.width(328.dp)) {
-            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Surface(shape = RoundedCornerShape(28.dp), color = colors.surface, tonalElevation = 6.dp, modifier = Modifier.width(340.dp)) {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(44.dp).clip(CircleShape).background(colors.primaryContainer).align(Alignment.CenterHorizontally), contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.FileDownload, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
                 }
                 Text(
-                    "MUVI $version is available", fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    "MUVI-Pro $version is available", fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().semantics { heading() },
                 )
-                if (bullets.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    bullets.forEach { bullet ->
-                        Row {
-                            Text("•", fontSize = 14.sp, color = colors.onSurfaceVariant, modifier = Modifier.width(16.dp))
-                            Text(bullet, fontSize = 14.sp, lineHeight = 21.sp, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+                if (bullets.isNotEmpty()) Column(
+                    modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    bullets.forEachIndexed { idx, bullet ->
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text("${idx + 1}.", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.primary, modifier = Modifier.width(24.dp))
+                            Text(bullet, fontSize = 13.sp, lineHeight = 19.sp, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -162,7 +165,7 @@ fun UpdateDialog(vm: StudioViewModel) {
                     Button(
                         onClick = vm.updatesFlow::updateNow, colors = ButtonDefaults.buttonColors(containerColor = Studio.colors.action, contentColor = Studio.colors.onAction),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(UiTags.UPDATE_NOW),
-                    ) { Text("Update now", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                    ) { Text("Download update", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = vm.updatesFlow::skipUpdate, modifier = Modifier.heightIn(min = 48.dp).testTag(UiTags.UPDATE_SKIP)) {
                             Text("Skip this version", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
@@ -188,6 +191,11 @@ fun UpdateSheet(vm: StudioViewModel) {
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { vm.updatesFlow.hideUpdateSheet() } }
     val available = state.hasUpdate(current)
+    androidx.compose.runtime.LaunchedEffect(state.phase, available) {
+        if (state.phase == "ready" && available) {
+            installUpdate(context, vm)
+        }
+    }
     StudioSheet(onDismissRequest = vm.updatesFlow::hideUpdateSheet, sheetState = sheetState, modifier = Modifier.testTag(UiTags.UPDATE_SHEET)) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp),

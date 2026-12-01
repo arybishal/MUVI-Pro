@@ -348,11 +348,10 @@ private fun UpdatesGroup(vm: StudioViewModel, settings: EngineSettings, tools: L
     notes?.let { (v, body) -> ReleaseNotesDialog("What's new · $v", body) { notes = null } }
     SettingsGroup("", tag = UiTags.setting("updates")) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).testTag(UiTags.UPDATES_APP)) {
-            Text("MUVI", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text("MUVI-Pro Updates", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.size(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Version $version", style = MaterialTheme.typography.bodyLarge)
-                com.muvipattern.studio.ui.updates.BetaBadge(version)
             }
             Text(
                 when (snapshot.phase) {
@@ -362,7 +361,7 @@ private fun UpdatesGroup(vm: StudioViewModel, settings: EngineSettings, tools: L
                     "ready" -> "Version ${snapshot.version} is ready to install"
                     "error" -> "Could not check for updates"
                     "current" -> snapshot.message.ifBlank { "You're up to date" }
-                    else -> "MUVI updates are checked when you open the app."
+                    else -> "Checks automatically every time you open the app."
                 },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -370,18 +369,24 @@ private fun UpdatesGroup(vm: StudioViewModel, settings: EngineSettings, tools: L
             Spacer(Modifier.size(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 FilledTonalButton(onClick = vm.updatesFlow::checkOrShowUpdate, enabled = snapshot.phase != "checking", modifier = Modifier.heightIn(min = 48.dp).testTag(UiTags.UPDATE_CHECK)) {
-                    Text(if (snapshot.phase in setOf("available", "downloading", "ready")) "Show update" else "Check for updates", maxLines = 1)
+                    Text(
+                        when {
+                            snapshot.phase == "ready" -> "Install update"
+                            snapshot.phase in setOf("available", "downloading") -> "Download update"
+                            else -> "Check for updates"
+                        },
+                        maxLines = 1,
+                    )
                 }
                 OutlinedButton(onClick = vm.updatesFlow::showWhatsNew, modifier = Modifier.heightIn(min = 48.dp).testTag(UiTags.UPDATE_WHATS_NEW)) { Text("What's new", maxLines = 1) }
             }
         }
-        com.muvipattern.studio.ui.updates.UpdateChannelPicker(vm)
         RowSeparator()
         if (snapshot.notes.isNotEmpty()) {
             NavRow("Release notes · ${snapshot.version}", icon = Icons.Outlined.Description, modifier = Modifier.testTag("update-release-notes")) { notes = snapshot.version to snapshot.notes }
             RowSeparator()
         }
-        NavRow("View releases", subtitle = "github.com/muvipattern/MUVI", icon = Icons.AutoMirrored.Outlined.OpenInNew) {
+        NavRow("View releases", subtitle = "github.com/arybishal/MUVI-Pro", icon = Icons.AutoMirrored.Outlined.OpenInNew) {
             try { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(com.muvipattern.studio.UpdateRelease.PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             catch (_: Exception) { vm.say("No browser is available.") }
         }
@@ -412,7 +417,7 @@ private fun UpdatesGroup(vm: StudioViewModel, settings: EngineSettings, tools: L
         }
         RowSeparator()
         SwitchRow("Update automatically", settings.autoUpdate, { value -> vm.updateSettings { it.copy(autoUpdate = value) } },
-            subtitle = "Checks at most once a day in the background", tag = UiTags.setting("auto-update"))
+            subtitle = "Checks in the background every time you open the app", tag = UiTags.setting("auto-update"))
         RowSeparator()
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text("Engine channel", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

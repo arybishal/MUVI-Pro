@@ -586,6 +586,43 @@ class StudioViewModel(
         } catch (e: Exception) { say(friendly(e, "The music video couldn't be queued.")) }
     }
 
+    /** Queues a currently streaming music track (ytm:<id>) for offline download. */
+    fun downloadPlayingTrack(entryId: String, title: String) {
+        if (!entryId.startsWith("ytm:")) return
+        val videoId = entryId.removePrefix("ytm:")
+        if (videoId.isBlank()) return
+        val url = "https://music.youtube.com/watch?v=$videoId"
+        say("Queueing \"$title\" for offline download...")
+        viewModelScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                runCatching { engine.inspect(url, "ytm-dl-$videoId") }.getOrNull()
+            }
+            if (res is InspectResult.Media) {
+                try {
+                    val apState = com.muvipattern.studio.music.services.AudioPlaybackStore.init(getApplication())
+                    val dlFormat = com.muvipattern.studio.music.services.AudioPlaybackStore.resolveDownloadFormatRequest()
+                    StudioEngine.withServiceWork(getApplication()) {
+                        engine.enqueue(
+                            media = res.media,
+                            format = dlFormat,
+                            options = DownloadOptions(
+                                embedThumbnail = true,
+                                embedMetadata = true,
+                                subtitles = com.muvipattern.studio.SubtitleOptions(enabled = apState.downloadSyncedLyrics),
+                            ),
+                            space = targetSpace(res.media.url, res.media.uploader),
+                        )
+                    }
+                    say("Downloading \"$title\" (${dlFormat.target.uppercase()})")
+                } catch (e: Exception) {
+                    say(friendly(e, "Could not queue \"$title\" for offline download."))
+                }
+            } else {
+                say("Could not queue \"$title\" for offline download.")
+            }
+        }
+    }
+
     /** Deletes the music video file beside [item]; the song stays. The caller has asked first. */
     fun removeMusicVideo(item: LibraryItem) {
         if (player.ui.value.current?.let { it.id == item.id && it.musicVideo } == true) chooseSide(false, keepPlaying = false)
@@ -843,7 +880,8 @@ class StudioViewModel(
         // A stored older version means the app was updated since the last launch; a fresh install has none.
         if (com.muvipattern.studio.ui.updates.whatsNewDue(seen, current)) whatsNew = current
         if (seen != current) prefs.lastSeenVersion = current
-        if (System.currentTimeMillis() - prefs.lastUpdateCheck > UPDATE_CHECK_INTERVAL_MS) {
+        // Check for app updates in the background every time the app opens
+        if (engine.settings.value.autoUpdate) {
             prefs.lastUpdateCheck = System.currentTimeMillis()
             updatesFlow.checkForUpdates()
         }
