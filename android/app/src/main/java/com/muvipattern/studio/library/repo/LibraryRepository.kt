@@ -120,6 +120,8 @@ internal interface ImportSource {
     fun open(uri: String): InputStream
     fun displayName(uri: String): String
     fun mimeType(uri: String): String?
+    /** When non-null, the picked document is linked in place instead of copied into a MUVI folder. */
+    fun linkLocator(uri: String): LinkedLocator? = null
 }
 
 /** The file added by [LibraryRepository.addFile]. */
@@ -289,6 +291,7 @@ internal class LibraryRepository(
                 initialiseIfEmpty()
                 runCatching { ensureKeptSpaces() }.onFailure { log("Favorites could not be added.", it) }
                 runCatching { checkLinked() }
+                runCatching { linkedPart.scanSpacesInPlace() }.onFailure { log("Folder scan failed.", it) }
                 // deleted files stay in the trash for 30 days; emptied a little after the open so it never slows the first screen
                 scheduler.schedule({ runCatching { purgeTrash() }.onFailure { log("The MUVI trash could not be emptied.", it) } }, 30, TimeUnit.SECONDS)
                 // the lyrics, subtitles and covers already beside the items get their records, so copies carry them
@@ -652,6 +655,7 @@ internal class LibraryRepository(
                 refreshNow()
                 settingsToOps()
                 runCatching { checkLinked() }
+                runCatching { linkedPart.scanSpacesInPlace() }.onFailure { log("Folder scan failed.", it) }
             } catch (t: Throwable) { log("rescan failed", t) }
         }
     }
@@ -1088,7 +1092,10 @@ internal class LibraryRepository(
 
     // ------------------------------------------------------------------------------------------------ spaces (RepoImports)
 
-    override fun saveSpace(space: Space, moveExisting: Boolean) = importsPart.saveSpace(space, moveExisting)
+    override fun saveSpace(space: Space, moveExisting: Boolean) {
+        importsPart.saveSpace(space, moveExisting)
+        scheduler.execute { runCatching { linkedPart.scanSpacesInPlace() }.onFailure { log("Folder scan failed.", it) } }
+    }
 
     override fun deleteSpace(id: String) = importsPart.deleteSpace(id)
 

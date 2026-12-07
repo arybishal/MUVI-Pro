@@ -9,11 +9,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateChannelTest {
-    private fun release(tag: String, draft: Boolean = false, prerelease: Boolean = tag.contains("-"), apk: String? = "Muvi-Android-${tag.removePrefix("v")}.apk"): JSONObject {
+    private fun release(tag: String, draft: Boolean = false, prerelease: Boolean = tag.contains("-"), apk: String? = "MUVI-Android-${tag.removePrefix("v")}.apk"): JSONObject {
         val assets = JSONArray()
         if (apk != null) assets.put(
             JSONObject().put("name", apk).put("size", 1000)
-                .put("browser_download_url", "https://github.com/muvipattern/MUVI/releases/download/$tag/$apk"),
+                .put("browser_download_url", "https://github.com/arybishal/MUVI-Pro/releases/download/$tag/$apk"),
         )
         return JSONObject().put("tag_name", tag).put("draft", draft).put("prerelease", prerelease).put("body", "notes $tag").put("assets", assets)
     }
@@ -27,8 +27,8 @@ class UpdateChannelTest {
     }
 
     @Test fun feedsFollowTheChannel() {
-        assertEquals("https://api.github.com/repos/muvipattern/MUVI/releases/latest", UpdateRelease.feed(UpdateChannel.STABLE))
-        assertEquals("https://api.github.com/repos/muvipattern/MUVI/releases?per_page=10", UpdateRelease.feed(UpdateChannel.BETA))
+        assertEquals("https://api.github.com/repos/arybishal/MUVI-Pro/releases/latest", UpdateRelease.feed(UpdateChannel.STABLE))
+        assertEquals("https://api.github.com/repos/arybishal/MUVI-Pro/releases?per_page=10", UpdateRelease.feed(UpdateChannel.BETA))
     }
 
     @Test fun stableRejectsPrereleasesAndBetaTags() {
@@ -59,7 +59,7 @@ class UpdateChannelTest {
     @Test fun malformedTagsAndReleasesWithoutTheRightApkAreRejected() {
         val bad = list(
             release("v0.9.0-rc.1"), release("0.9.0"), release("v0.9"), release("v1.0.0-beta"), release("v1.0.0-beta.x"),
-            release("v2.0.0", apk = null), release("v2.1.0", apk = "Muvi-Android-9.9.9.apk"), release("v0.5.0-beta.1"),
+            release("v2.0.0", apk = null), release("v2.1.0", apk = "MUVI-Android-debug.apk"), release("v0.5.0-beta.1"),
         )
         assertEquals("0.5.0-beta.1", UpdateRelease.select(bad, UpdateChannel.BETA)?.version)
         assertNull(UpdateRelease.select(list(release("v0.9.0-rc.1"), release("v3.0.0", apk = null)), UpdateChannel.BETA))

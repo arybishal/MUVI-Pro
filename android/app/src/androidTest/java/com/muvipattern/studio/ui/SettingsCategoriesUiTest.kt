@@ -134,7 +134,7 @@ class SettingsCategoriesUiTest {
         val expected = mapOf(
             SettingsCategory.APPEARANCE to listOf("theme-dark", "start-page", "offer-copied-links"),
             SettingsCategory.DOWNLOADS to listOf("preset", "ytmusic-audio", "organization-flat", "lyrics", "clear-sign-in"),
-            SettingsCategory.LIBRARY to listOf("mode-full", "player-other"),
+            SettingsCategory.LIBRARY to listOf("player-other"),
             SettingsCategory.NOTIFICATIONS to listOf("notification-enabled"),
             SettingsCategory.ABOUT to listOf("auto-update", "channel-stable"),
         )
@@ -147,18 +147,6 @@ class SettingsCategoriesUiTest {
                 rule.onNodeWithTag(full).assertExists()
             }
         }
-    }
-
-    @Test fun muviModeIsSetOnlyInLibraryAndPlayback() {
-        val h = Harness("library")
-        h.openSettings(SettingsCategory.APPEARANCE)
-        h.show(rule)
-        rule.waitForTag(UiTags.SETTINGS_LIST)
-        assertFalse("the General copy is gone", rule.exists(UiTags.SETTING_MODE_FULL))
-        rule.runOnIdle { h.vm.chooseSettingsPage(SettingsCategory.LIBRARY) }
-        rule.waitForTag(UiTags.SETTING_MODE_FULL)
-        rule.waitForTag(UiTags.SETTING_MODE_DOWNLOADER)
-        assertFalse("one place only: no second switch for the same choice", rule.exists(UiTags.setting("library-enabled")))
     }
 
     @Test fun notificationsAreTheirOwnCategoryNotPartOfAppearance() {

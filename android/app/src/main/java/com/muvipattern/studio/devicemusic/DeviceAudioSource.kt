@@ -120,7 +120,7 @@ internal class MediaStoreAudioSource(private val context: Context) : DeviceAudio
 }
 
 /** [muviFolder] is the Muvi folder's own place on the storage (`Muvi`), whose files the library already lists. */
-internal class AndroidDeviceMusicPlatform(private val context: Context, muviFolder: String? = null) : DeviceMusicPlatform {
+internal class AndroidDeviceMusicPlatform(internal val context: Context, muviFolder: String? = null) : DeviceMusicPlatform {
     override val source: DeviceAudioSource = MediaStoreAudioSource(context)
 
     override fun missingPermissions(): List<String> {

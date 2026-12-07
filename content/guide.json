@@ -339,7 +339,8 @@
           "title": "Prefer a plain downloader?",
           "summary": "Turn the library off to go back to a simple download list. Your files stay where they are.",
           "steps": ["Settings › Library & playback › MUVI mode."],
-          "try": "settings"
+          "try": "settings",
+          "platforms": ["desktop"]
         }
       ]
     }

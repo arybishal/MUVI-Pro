@@ -1,5 +1,5 @@
 {
-  "main": "ink-tide",
+  "main": "muvi-pro",
   "accents": ["#2855CE"],
   "tokens": {
     "ink": "#1E2128",
@@ -8,6 +8,7 @@
     "paper": "#FFFFFF"
   },
   "variants": [
+    {"id": "muvi-pro", "name": "MUVI Pro", "adaptiveScale": 0.66, "fixedColours": true, "silhouette": "muvi-pro-silhouette.svg", "silhouetteScale": 0.78, "logo": {"stacked": "muvi-pro/muvi-stacked-transparent.png", "stackedLight": "muvi-pro/muvi-stacked-light.png", "emblem": "muvi-pro/muvi-emblem-transparent.png", "wordmark": "muvi-pro/muvi-wordmark-transparent.png", "wordmarkLight": "muvi-pro/muvi-wordmark-light.png"}, "tokens": {"ink": "#131313", "accent": "#2855CE", "accentLight": "#6F8FE6", "tile": "#2D2D2D"}},
     {"id": "ink-tide", "name": "MUVI", "adaptiveScale": 0.85, "fixedColours": true, "silhouette": "ink-tide-silhouette.svg", "silhouetteScale": 0.78, "logo": {"stacked": "ink-tide/muvi-stacked-transparent.png", "stackedTile": "ink-tide/muvi-stacked-dark.png", "stackedLight": "ink-tide/muvi-stacked-light.png", "emblem": "ink-tide/muvi-emblem-transparent.png", "wordmark": "ink-tide/muvi-wordmark-transparent.png", "wordmarkLight": "ink-tide/muvi-wordmark-light.png"}, "tokens": {"ink": "#08090B", "accent": "#2855CE", "accentLight": "#6F8FE6", "tile": "#101218"}},
     {"id": "classic", "name": "Classic", "adaptiveScale": 0.72, "fixedColours": true, "tokens": {"ink": "#10151E", "accent": "#4C7EFF", "accentLight": "#A7C3FF", "tile": "#161D28"}},
     {"id": "k-fin", "name": "Muvi K"},

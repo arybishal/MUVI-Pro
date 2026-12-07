@@ -292,11 +292,6 @@ class StudioViewModel(
     private var revealSeq = 0
     fun consumeReveal(event: RevealEvent) { if (reveal?.seq == event.seq) reveal = null }
 
-    /** Sets the mode: Muvi Complete or Just downloads. The start pages choose it on a fresh install; Settings › Library & playback changes it later. */
-    fun chooseMode(full: Boolean) {
-        updateSettings { it.copy(library = it.library.copy(enabled = full)) }
-        if (!full && destination.needsLibrary) { destination = Destination.DOWNLOADS; saved["destination"] = destination.name }
-    }
     /** Text typed into Home's box (or the Search tab's own field) and the filter chip of the Search tab. */
     var searchQuery by mutableStateOf(saved.get<String>("searchQuery") ?: "")
         private set

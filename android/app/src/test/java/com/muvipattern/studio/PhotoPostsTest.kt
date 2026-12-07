@@ -195,7 +195,7 @@ class PhotoPostsTest {
     @Test fun photosFollowTheSpaceFolderUnderPictures() {
         val downloads = defaultFolderSpaces().first { it.id == "downloads" }
         val music = defaultFolderSpaces().first { it.id == "music" }
-        assertEquals("Pictures/Muvi", SpaceLogic.picturesPath(downloads, ""))
-        assertEquals("Pictures/Muvi Music/Album", SpaceLogic.picturesPath(music, "Album"))
+        assertEquals("Pictures/MUVI", SpaceLogic.picturesPath(downloads, ""))
+        assertEquals("Pictures/MUVI Music/Album", SpaceLogic.picturesPath(music, "Album"))
     }
 }

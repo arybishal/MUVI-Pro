@@ -80,7 +80,7 @@ internal class ExportsTest {
         assertEquals("done", rig.run().status)
         val r = export(rig, PlaceOptions(flat = true))
         assertEquals(4, r.written)
-        val flat = rig.copy.files.keys.filter { it.startsWith("Muvi Exports/Flat/") }.sorted()
+        val flat = rig.copy.files.keys.filter { it.startsWith("MUVI Exports/Flat/") }.sorted()
         assertEquals(4, flat.size)
         // two files called a.flac: the second gets a counter, never overwrites
         assertEquals(2, flat.count { it.substringAfterLast('/').startsWith("a") })
@@ -90,7 +90,7 @@ internal class ExportsTest {
         assertEquals(0, export(rig, PlaceOptions(flat = true)).written)
         // turned off: the flat files go, the library's files stay
         assertEquals(4, export(rig, PlaceOptions()).removed)
-        assertTrue(rig.copy.files.keys.none { it.startsWith("Muvi Exports/") })
+        assertTrue(rig.copy.files.keys.none { it.startsWith("MUVI Exports/") })
         assertEquals("alpha", rig.text(rig.copy, "Music/a.flac"))
     }
 
@@ -102,8 +102,8 @@ internal class ExportsTest {
         // flac and m4a are converted; the video is not audio
         assertEquals(2, r.converted)
         assertEquals(2, conv.calls)
-        assertEquals("mp3:alpha", rig.text(rig.copy, "Muvi Exports/MP3/Music/a.mp3"))
-        assertEquals("mp3:bravo", rig.text(rig.copy, "Muvi Exports/MP3/Music/Sub/b.mp3"))
+        assertEquals("mp3:alpha", rig.text(rig.copy, "MUVI Exports/MP3/Music/a.mp3"))
+        assertEquals("mp3:bravo", rig.text(rig.copy, "MUVI Exports/MP3/Music/Sub/b.mp3"))
         // converted once: a second pass converts nothing
         export(rig, opts, converter = conv)
         // the derived files are never planned or taken into the library in two-way mode
@@ -118,20 +118,20 @@ internal class ExportsTest {
         val r2 = export(rig, opts, converter = conv)
         assertEquals(2, conv.calls)
         assertEquals(1, r2.moved)
-        assertEquals("mp3:alpha", rig.text(rig.copy, "Muvi Exports/MP3/Music/new.mp3"))
-        assertNull(rig.copy.files["Muvi Exports/MP3/Music/a.mp3"])
+        assertEquals("mp3:alpha", rig.text(rig.copy, "MUVI Exports/MP3/Music/new.mp3"))
+        assertNull(rig.copy.files["MUVI Exports/MP3/Music/a.mp3"])
         // turned off: the MP3 versions are removed, nothing else
         assertEquals(2, export(rig, PlaceOptions(), converter = conv).removed)
-        assertTrue(rig.copy.files.keys.none { it.startsWith("Muvi Exports/MP3/") })
+        assertTrue(rig.copy.files.keys.none { it.startsWith("MUVI Exports/MP3/") })
         assertEquals("charlie", rig.text(rig.copy, "Videos/c.mp4"))
     }
 
     @Test fun aNameHoldingSomethingElseIsNeverOverwritten() {
         val rig = rigWithSongs()
-        rig.write(rig.copy, "Muvi Exports/MP3/Music/a.mp3", "mine")
+        rig.write(rig.copy, "MUVI Exports/MP3/Music/a.mp3", "mine")
         val conv = Counting()
         val r = export(rig, PlaceOptions(mp3 = true), converter = conv)
-        assertEquals("mine", rig.text(rig.copy, "Muvi Exports/MP3/Music/a.mp3"))
+        assertEquals("mine", rig.text(rig.copy, "MUVI Exports/MP3/Music/a.mp3"))
         assertTrue(r.skipped.any { it.first.endsWith("a.mp3") })
     }
 }

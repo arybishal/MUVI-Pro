@@ -2,6 +2,8 @@ package com.muvipattern.studio.library.repo
 
 import com.muvipattern.studio.LibraryItemKind
 import com.muvipattern.studio.SpaceLogic
+import com.muvipattern.studio.core.library.LibItem
+import com.muvipattern.studio.core.library.LibraryMapping
 
 /** Linked spaces: looking for the MediaStore files of linked items again, and what the screens are told about them. Inner state is reached through [RepoCore]. */
 internal class RepoLinked(private val core: RepoCore) {
@@ -58,5 +60,39 @@ internal class RepoLinked(private val core: RepoCore) {
         core.missingLinked = core.missingLinked - matches.keys
         runCatching { core.publish() }
         return RelinkReport(matches.size, wanted.size - matches.size)
+    }
+
+    /**
+     * Scans folder spaces with `scanFolder = true` in place (without copying or moving files).
+     * Discovered media files are indexed as linked items with their relative subfolder path preserved.
+     */
+    internal fun scanSpacesInPlace() {
+        val media = core.linked ?: return
+        val spaces = core.small.spaces.filter { it.type == "folder" && it.scanFolder == true && it.folder.isNotBlank() }
+        if (spaces.isEmpty()) return
+        val existingLocators = core.locators.all()
+        val knownUris = existingLocators.values.mapTo(HashSet()) { it.uri }
+        val newItems = ArrayList<LibItem>()
+        val newExtras = ArrayList<com.muvipattern.studio.core.library.OpDraft>()
+        val newLocators = HashMap<String, LinkedLocator>()
+        val now = core.now().toDouble()
+        for (space in spaces) {
+            val found = media.scanFolder(space.folder, space.ignore.orEmpty()) ?: continue
+            for (file in found) {
+                if (file.uri in knownUris) continue
+                knownUris += file.uri
+                val itemId = core.newId()
+                val rel = if (file.relativeDir.isEmpty()) file.name else "${file.relativeDir}/${file.name}"
+                val place = "$LINKED_PREFIX${space.id}/$rel"
+                val title = file.name.substringBeforeLast('.', file.name)
+                newItems += LibItem(id = itemId, space = space.id, place = place, addedAt = now, kind = file.kind, title = title)
+                newExtras += LibraryMapping.reviseDraft(itemId, "uri:${file.uri}", file.size, emptyList())
+                newLocators[itemId] = LinkedLocator(file.uri, file.path, file.size, file.mtime, owned = false)
+            }
+        }
+        if (newItems.isNotEmpty()) {
+            core.locators.putAll(newLocators)
+            core.addItems(newItems, newExtras)
+        }
     }
 }

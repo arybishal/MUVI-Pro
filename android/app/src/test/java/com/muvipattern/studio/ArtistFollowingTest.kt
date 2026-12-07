@@ -135,7 +135,7 @@ class ArtistFollowingTest {
         host.channel = { "UCx0000001" }
         host.listingError = "UCx0000001: This channel does not have a releases tab (yt-dlp)"
         following.check(artist.id, manual = true)
-        assertEquals("Muvi couldn't check this artist right now. It will try again later.", following.state.value.artists.single().error)
+        assertEquals("MUVI couldn't check this artist right now. It will try again later.", following.state.value.artists.single().error)
         assertFalse(following.state.value.artists.single().checkedOnce)
         host.listingError = null
         host.releases = { listOf(release("a")) }

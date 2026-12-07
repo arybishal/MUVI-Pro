@@ -51,7 +51,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -81,8 +80,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Velocity
@@ -104,9 +101,7 @@ import com.muvipattern.studio.setup.PickMode
 import com.muvipattern.studio.setup.SetupActions
 import com.muvipattern.studio.setup.SetupTexts
 import com.muvipattern.studio.setup.SetupUi
-import com.muvipattern.studio.ui.DownloaderPicture
 import com.muvipattern.studio.ui.Format
-import com.muvipattern.studio.ui.LibraryPicture
 import com.muvipattern.studio.ui.theme.Studio
 import kotlinx.coroutines.launch
 
@@ -116,8 +111,6 @@ object StartTags {
     const val PROGRESS = "start-progress"
     const val SKIP = "start-skip"
     const val PRIMARY = "start-primary"
-    const val MODE_COMPLETE = "start-mode-complete"
-    const val MODE_DOWNLOADS = "start-mode-downloads"
     const val FOLDER_CARD = "start-folder-card"
     const val HAVE_FOLDER = "start-have-folder"
     const val ADVANCED = "start-advanced"
@@ -134,9 +127,10 @@ object StartTags {
 private val featureIcons = listOf(Icons.Outlined.Download, Icons.Outlined.PlayArrow, Icons.Outlined.Sync, Icons.Outlined.VideoLibrary)
 
 /**
- * The first start of the phone (dev-docs/plans/START-PAGES.md): five swipeable pages with a segmented progress bar on top and one button
- * at the bottom. Every word comes from the shared core ([Start.words]). The pages are Welcome, How it works, the mode, the Muvi
- * folder (required) and the permissions. Choosing the folder makes the profile ([SetupUi.startReady]); the app opens when Start is tapped.
+ * The first start of the phone (dev-docs/plans/START-PAGES.md): four swipeable pages with a segmented progress bar on top and one button
+ * at the bottom. Every word comes from the shared core ([Start.words]). The pages are Welcome, How it works, the Muvi folder (required)
+ * and the permissions; the phone is always MUVI Complete, so there is no mode choice. Choosing the folder makes the profile
+ * ([SetupUi.startReady]); the app opens when Start is tapped.
  */
 @Composable
 internal fun StartPages(
@@ -144,10 +138,7 @@ internal fun StartPages(
     actions: SetupActions,
     page: Int,
     onPage: (Int) -> Unit,
-    complete: Boolean,
-    onComplete: (Boolean) -> Unit,
     onAdvanced: () -> Unit,
-    onMode: (complete: Boolean) -> Unit,
     onNotificationsOffered: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -189,7 +180,7 @@ internal fun StartPages(
             // the space stays when Skip intro is gone, so the bar does not change length between pages
             Box(Modifier.width(112.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
                 if (Start.introduces(current)) TextButton(
-                    onClick = { goTo(pages.indexOf(Start.skipTo)) }, modifier = Modifier.heightIn(min = 48.dp).testTag(StartTags.SKIP),
+                    onClick = { goTo(pages.indexOf(Start.skipTo(phone = true))) }, modifier = Modifier.heightIn(min = 48.dp).testTag(StartTags.SKIP),
                 ) { Text(words.skipIntro) }
             }
         }
@@ -202,20 +193,18 @@ internal fun StartPages(
                 when (kind) {
                     StartPage.WELCOME -> WelcomePage(words)
                     StartPage.HOW -> HowPage(words)
-                    StartPage.MODE -> ModePage(words, complete, onComplete)
+                    // Windows asks how MUVI will be used; the phone is always MUVI Complete.
+                    StartPage.MODE -> Unit
                     StartPage.FOLDER -> FolderPage(words, ui, actions, onAdvanced)
-                    StartPage.PERMISSIONS -> PermissionsPage(words, complete, onNotificationsOffered)
+                    StartPage.PERMISSIONS -> PermissionsPage(words, onNotificationsOffered)
                 }
             }
         }
-        PrimaryButton(words, current, ui, actions, complete, onNext = { goTo(pager.currentPage + 1) }, onStart = {
-            onMode(complete)
-            actions.finishStart(complete)
-        })
+        PrimaryButton(words, current, ui, actions, onNext = { goTo(pager.currentPage + 1) }, onStart = { actions.finishStart() })
     }
 }
 
-/** Five segments, filled up to the current page; read out as "Page n of 5". */
+/** One segment per page, filled up to the current one; read out as "Page n of 4". */
 @Composable
 private fun ProgressBar(current: Int, count: Int, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -297,38 +286,6 @@ private fun HowPage(words: StartWords) {
     }
 }
 
-@Composable
-private fun ModePage(words: StartWords, complete: Boolean, onComplete: (Boolean) -> Unit) {
-    PageHead(words.modeEyebrow, words.modeTitle)
-    ModeCard(words.complete, complete, StartTags.MODE_COMPLETE, badge = words.recommended, picture = { LibraryPicture(it) }) { onComplete(true) }
-    ModeCard(words.downloads, !complete, StartTags.MODE_DOWNLOADS, badge = null, picture = { DownloaderPicture(it) }) { onComplete(false) }
-    Text(words.modeLater, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun ModeCard(line: StartLine, selected: Boolean, tag: String, badge: String?, picture: @Composable (Modifier) -> Unit, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = MaterialTheme.shapes.medium, color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
-        border = if (selected) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant),
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.RadioButton, onClick = onClick).semantics { this.selected = selected; role = Role.RadioButton }.testTag(tag),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            picture(Modifier.fillMaxWidth().height(96.dp))
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RadioButton(selected, onClick = null)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(line.title, style = MaterialTheme.typography.titleSmall, color = if (selected) colors.onPrimaryContainer else colors.onSurface, modifier = Modifier.weight(1f, fill = false))
-                        if (badge != null) Badge(badge)
-                    }
-                    Text(line.body, style = MaterialTheme.typography.bodySmall, color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant)
-                }
-            }
-        }
-    }
-}
-
 // ------------------------------------------------------------------------------------------------ the folder
 
 /** The place the recommended button makes, before anything is chosen. */
@@ -394,7 +351,7 @@ private fun notificationsGranted(context: Context) =
     Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
 @Composable
-private fun PermissionsPage(words: StartWords, complete: Boolean, onNotificationsOffered: () -> Unit) {
+private fun PermissionsPage(words: StartWords, onNotificationsOffered: () -> Unit) {
     val context = LocalContext.current
     // read again when the person comes back from Android's own screens (an app can be allowed there too)
     var check by remember { mutableIntStateOf(0) }
@@ -422,7 +379,7 @@ private fun PermissionsPage(words: StartWords, complete: Boolean, onNotification
         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     PageHead(words.permissionsEyebrow, words.permissionsTitle)
-    Start.permissions(complete).forEach { permission ->
+    Start.permissions().forEach { permission ->
         when (permission) {
             StartPermission.MEDIA -> PermissionRow(
                 words, Icons.Outlined.LibraryMusic, words.media, media, StartTags.GRANT_MEDIA, StartTags.GRANTED_MEDIA,
@@ -455,7 +412,7 @@ private fun PermissionRow(words: StartWords, icon: ImageVector, line: StartLine,
 
 @Composable
 private fun PrimaryButton(
-    words: StartWords, page: StartPage, ui: SetupUi, actions: SetupActions, complete: Boolean,
+    words: StartWords, page: StartPage, ui: SetupUi, actions: SetupActions,
     onNext: () -> Unit, onStart: () -> Unit,
 ) {
     val folder = ui.folder

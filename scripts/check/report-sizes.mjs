@@ -1,18 +1,19 @@
 // Keeps source files small (dev-docs/plans/PROJECT-STRUCTURE.md, rule 5: aim under 600 lines, over 1,000 needs a reason).
 // A new file over 1,000 lines fails. The files already over it are listed in big-files.json with a limit (their size when they
 // were split, plus room for a fix): passing it fails too, so new code goes in new files. A limit only ever goes down.
-import {readFileSync, readdirSync} from 'node:fs'
+import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const ROOTS = ['gui', 'core/src', 'android/app/src/main']
+const ROOTS = ['core/src', 'android/app/src/main']
 const SOURCE = /\.(ts|tsx|cts|kt)$/
 const TEST = /\.test\.tsx?$|[\\/](test|androidTest|commonTest|jvmTest|jsTest)[\\/]/
 const LIMIT = 1000
 const limits = JSON.parse(readFileSync(path.join(root, 'scripts/check/big-files.json'), 'utf8'))
 
 function files(dir, out = []) {
+  if (!existsSync(path.join(root, dir))) return out
   for (const entry of readdirSync(path.join(root, dir), {withFileTypes: true})) {
     const rel = `${dir}/${entry.name}`
     if (entry.isDirectory()) {

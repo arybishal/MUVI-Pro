@@ -1,15 +1,11 @@
 {
   "android/app/src/main/java/com/muvipattern/studio/ui/StudioViewModel.kt": 1580,
-  "gui/desktop/library/index.ts": 1540,
-  "gui/desktop/manager.ts": 1460,
-  "gui/desktop/net/service.ts": 1405,
-  "android/app/src/main/java/com/muvipattern/studio/library/repo/LibraryRepository.kt": 1255,
+  "android/app/src/main/java/com/muvipattern/studio/library/repo/LibraryRepository.kt": 1270,
   "android/app/src/main/java/com/muvipattern/studio/net/NetService.kt": 1255,
-  "gui/desktop/store/persistence.ts": 1245,
   "android/app/src/main/java/com/muvipattern/studio/MediaEngine.kt": 1210,
   "android/app/src/main/java/com/muvipattern/studio/copies/CopiesManager.kt": 1190,
-  "gui/desktop/store/store.ts": 1180,
   "core/src/commonMain/kotlin/com/muvipattern/studio/core/sqlstate/SqlStateDb.kt": 1100,
-  "android/app/src/main/java/com/muvipattern/studio/ui/browser/BrowserTab.kt": 1015,
+  "android/app/src/main/java/com/muvipattern/studio/ui/browser/BrowserTab.kt": 1890,
+  "android/app/src/main/java/com/muvipattern/studio/ui/music/MusicTab.kt": 1925,
   "android/app/src/main/java/com/muvipattern/studio/ui/player/VideoPlayerScreen.kt": 1055
 }

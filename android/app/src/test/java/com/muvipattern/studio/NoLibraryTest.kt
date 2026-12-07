@@ -20,7 +20,7 @@ class NoLibraryTest {
             NoLibrary.setFavorite("x", true)
             fail("expected a refusal")
         } catch (e: IllegalStateException) {
-            assertEquals("Set up your Muvi folder first.", e.message)
+            assertEquals("Set up your MUVI folder first.", e.message)
         }
     }
 }

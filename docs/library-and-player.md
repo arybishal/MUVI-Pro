@@ -1,6 +1,6 @@
 # Library and player
 
-The library keeps everything you've saved organized and ready to play. If you'd rather have a plain downloader, switch to **Just downloads** in **Settings › Library & playback › MUVI mode**.
+The library keeps everything you've saved organized and ready to play. On Windows, if you'd rather have a plain downloader, switch to **Just downloads** in **Settings › Library & playback › MUVI mode**. On Android the library is always on.
 
 ## Spaces
 

@@ -16,7 +16,7 @@ private fun line(l: StartLine): Jv = jObj("title" to JStr(l.title), "body" to JS
 fun startPages(phone: Boolean): Array<String> = Start.pages(phone).map { it.name }.toTypedArray()
 
 @JsExport
-fun startSkipTo(): String = Start.skipTo.name
+fun startSkipTo(): String = Start.skipTo(phone = false).name
 
 @JsExport
 fun startIntroduces(page: String): Boolean = Start.introduces(StartPage.valueOf(page))

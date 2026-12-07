@@ -62,7 +62,7 @@ class ConvertStepTest {
     @Test fun aFailedConversionKeepsTheDownloadAndFailsWithAPlainMessage() {
         val (dir, file) = folder()
         try { ConvertStep.run(Fake(report, 0, exit = 1), file, 360, 20.0, { false }) {}; fail() } catch (error: ConvertFailed) {
-            assertEquals("Muvi could not make the smaller copy; the original size was kept.", error.message)
+            assertEquals("MUVI could not make the smaller copy; the original size was kept.", error.message)
             assertFalse(error.message!!.contains("ffmpeg", ignoreCase = true))
         }
         assertEquals(10_000L, file.length())

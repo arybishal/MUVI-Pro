@@ -20,7 +20,6 @@ enum class SettingsCategory(val title: String) {
 
 /** Named places inside a category that something else can send you to (the keys of the category's list items). */
 object SettingsGroups {
-    const val MODE = "mode"
     const val DOWNLOADS = "downloads"
     const val SIGN_IN = "signin"
     const val SPEED = "speed"
@@ -113,7 +112,6 @@ object SettingsIndex {
         SettingsEntry("Turbo transfers", SettingsCategory.DOWNLOADS, SettingsGroups.SPEED, "speed multi-connection connections faster", "setting-turbo"),
         SettingsEntry("Download on Wi-Fi only", SettingsCategory.DOWNLOADS, SettingsGroups.SPEED, "mobile data network cellular", "setting-wifi"),
         // Library & playback
-        SettingsEntry("MUVI mode", SettingsCategory.LIBRARY, SettingsGroups.MODE, "downloader only library player switch"),
         SettingsEntry("Open media with", SettingsCategory.LIBRARY, SettingsGroups.LIBRARY, "player muvi player another app"),
         SettingsEntry("Where downloads go", SettingsCategory.LIBRARY, SettingsGroups.LIBRARY, "route music space save to"),
         SettingsEntry("Spaces", SettingsCategory.LIBRARY, SettingsGroups.LIBRARY, "add a space folder music videos podcasts"),

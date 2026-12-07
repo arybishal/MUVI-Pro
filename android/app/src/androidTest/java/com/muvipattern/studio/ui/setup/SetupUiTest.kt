@@ -67,7 +67,7 @@ class SetupUiTest {
         override fun findEarlier() { calls += "findEarlier" }
         override fun bringEarlier() { calls += "bring" }
         override fun skipEarlier() { calls += "skipEarlier" }
-        override fun finishStart(complete: Boolean) { calls += "finishStart:$complete" }
+        override fun finishStart() { calls += "finishStart" }
         override fun folderPicked(uri: String?) { calls += "picked:$uri" }
         override fun openFolder() { calls += "open" }
         override fun createFolder() { calls += "create" }

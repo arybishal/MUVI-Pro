@@ -121,7 +121,7 @@ class RecommendedPlaceInstrumentedTest {
         waitFor("the start to be ready", 30) { setup.ui.value.startReady && !setup.ui.value.busy }
         assertEquals(Gate.FIRST_START, setup.ui.value.gate)
         assertFalse("the library is not attached before Start", engine.attached)
-        setup.finishStart(complete = false)
+        setup.finishStart()
         waitFor("the app to open", 30) { setup.ui.value.gate == Gate.NONE && engine.attached }
         val profile = ProfileStore(File(root, "profiles.json")).current()
         assertNotNull(profile)

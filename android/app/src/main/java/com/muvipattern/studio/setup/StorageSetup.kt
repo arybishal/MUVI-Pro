@@ -167,7 +167,8 @@ internal class StorageSetup(
         val active = activeRun()
         // "Not now" on the folder steps is gone: an earlier skip no longer counts
         if (prefs.contains("skipped")) prefs.edit().remove("skipped").apply()
-        val gate = Gate.of(unfinishedRun = active != null, folderChosen = profiles.current() != null, earlierLibrary = hasLegacyLibrary())
+        val gate = if (active == null && !hasLegacyLibrary()) com.muvipattern.studio.setup.Gate.NONE
+        else Gate.of(unfinishedRun = active != null, folderChosen = profiles.current() != null, earlierLibrary = hasLegacyLibrary())
         if (gate == state.value.gate && gate == Gate.NONE) return
         when {
             gate == Gate.SETUP && active != null -> {
@@ -452,13 +453,13 @@ internal class StorageSetup(
         }
     }
 
-    override fun finishStart(complete: Boolean) {
+    override fun finishStart() {
         if (!state.value.startReady || state.value.busy) return
         state.update { it.copy(busy = true, error = null) }
         worker.execute {
             try {
-                // an earlier Muvi's files are a library matter, and only readable once music and videos were allowed on the last page
-                if (complete && EarlierFiles.missingPermissions(context).isEmpty()) {
+                // an earlier Muvi's files are only readable once music and videos were allowed on the last page
+                if (EarlierFiles.missingPermissions(context).isEmpty()) {
                     earlierMode = true
                     firstStartEarlier = true
                     searchEarlier(blocking = true)

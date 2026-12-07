@@ -52,16 +52,16 @@ data class StartWords(
 )
 
 object Start {
-    /** The names of the two ways to use Muvi, also used in Settings. */
+    /** The names of the two ways to use Muvi. Windows still offers both in Settings. */
     const val COMPLETE = "MUVI Complete"
     const val DOWNLOADS = "Just downloads"
 
-    /** Windows ends on the folder page; the phone goes on to its permissions. */
+    /** Windows asks how Muvi will be used and ends on the folder page; the phone is always MUVI Complete and goes on to permissions. */
     fun pages(phone: Boolean): List<StartPage> =
-        if (phone) StartPage.entries.toList() else StartPage.entries.filter { it != StartPage.PERMISSIONS }
+        if (phone) StartPage.entries.filter { it != StartPage.MODE } else StartPage.entries.filter { it != StartPage.PERMISSIONS }
 
     /** Skip intro jumps to the first page that sets something up. */
-    val skipTo: StartPage = StartPage.MODE
+    fun skipTo(phone: Boolean): StartPage = if (phone) StartPage.FOLDER else StartPage.MODE
 
     /** The pages that only introduce the app, and so offer Skip intro. */
     fun introduces(page: StartPage): Boolean = page == StartPage.WELCOME || page == StartPage.HOW
@@ -75,9 +75,8 @@ object Start {
     /** The page before [page], or null on the first one. */
     fun previous(page: StartPage, phone: Boolean): StartPage? = pages(phone).let { it.getOrNull(it.indexOf(page) - 1) }
 
-    /** The phone's permission rows: bringing in earlier files is a library feature, so Just downloads only gets notifications. */
-    fun permissions(complete: Boolean): List<StartPermission> =
-        if (complete) listOf(StartPermission.MEDIA, StartPermission.NOTIFICATIONS) else listOf(StartPermission.NOTIFICATIONS)
+    /** The phone's permission rows: earlier files, then notifications. */
+    fun permissions(): List<StartPermission> = listOf(StartPermission.MEDIA, StartPermission.NOTIFICATIONS)
 
     fun words(phone: Boolean): StartWords {
         val device = if (phone) "phone" else "computer"

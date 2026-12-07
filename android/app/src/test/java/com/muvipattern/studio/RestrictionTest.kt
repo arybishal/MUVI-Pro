@@ -83,7 +83,7 @@ class RestrictionTest {
         assertNull(RetryPolicy.next(0, music))
         assertNull(RetryPolicy.next(0, other))
         assertNull(RetryPolicy.next(0, music, crashed = true))
-        assertEquals("YouTube doesn't play this song in your region without an account, and Muvi couldn't find another copy. Sign in to YouTube in Settings, then retry.", ErrorMessages.friendly(music))
+        assertEquals("YouTube doesn't play this song in your region without an account, and MUVI couldn't find another copy. Sign in to YouTube in Settings, then retry.", ErrorMessages.friendly(music))
         assertEquals("YouTube doesn't make this video available in your region.", ErrorMessages.friendly(other))
         assertTrue(ErrorMessages.detail(music).contains("unavailable too"))
         assertFalse(ErrorMessages.friendly(music).contains("yt-dlp", ignoreCase = true))

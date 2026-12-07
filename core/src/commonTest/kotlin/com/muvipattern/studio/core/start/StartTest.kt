@@ -8,12 +8,13 @@ import kotlin.test.assertTrue
 
 class StartTest {
     @Test
-    fun bothAppsShareTheOrderAndOnlyThePhoneAsksForPermissions() {
+    fun bothAppsShareTheOrderThePhoneSkipsTheModeAndOnlyItAsksForPermissions() {
         assertEquals(listOf(StartPage.WELCOME, StartPage.HOW, StartPage.MODE, StartPage.FOLDER), Start.pages(phone = false))
-        assertEquals(Start.pages(phone = false) + StartPage.PERMISSIONS, Start.pages(phone = true))
+        assertEquals(listOf(StartPage.WELCOME, StartPage.HOW, StartPage.FOLDER, StartPage.PERMISSIONS), Start.pages(phone = true))
         assertEquals(StartPage.MODE, Start.next(StartPage.HOW, phone = false))
         assertNull(Start.next(StartPage.FOLDER, phone = false))
         assertEquals(StartPage.PERMISSIONS, Start.next(StartPage.FOLDER, phone = true))
+        assertEquals(StartPage.FOLDER, Start.next(StartPage.HOW, phone = true))
         assertNull(Start.previous(StartPage.WELCOME, phone = true))
     }
 
@@ -22,16 +23,16 @@ class StartTest {
         assertTrue(Start.introduces(StartPage.WELCOME))
         assertTrue(Start.introduces(StartPage.HOW))
         assertFalse(Start.introduces(StartPage.FOLDER))
-        assertEquals(StartPage.MODE, Start.skipTo)
+        assertEquals(StartPage.MODE, Start.skipTo(phone = false))
+        assertEquals(StartPage.FOLDER, Start.skipTo(phone = true))
         assertFalse(Start.canGoOn(StartPage.FOLDER, folderReady = false))
         assertTrue(Start.canGoOn(StartPage.FOLDER, folderReady = true))
         assertTrue(Start.canGoOn(StartPage.MODE, folderReady = false))
     }
 
     @Test
-    fun justDownloadsHasNoUseForEarlierFiles() {
-        assertEquals(listOf(StartPermission.MEDIA, StartPermission.NOTIFICATIONS), Start.permissions(complete = true))
-        assertEquals(listOf(StartPermission.NOTIFICATIONS), Start.permissions(complete = false))
+    fun thePhoneAlwaysAsksForEarlierFilesAndNotifications() {
+        assertEquals(listOf(StartPermission.MEDIA, StartPermission.NOTIFICATIONS), Start.permissions())
     }
 
     @Test

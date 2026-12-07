@@ -59,7 +59,7 @@ data class Space(
     /** Subfolder names the scan ignores; folders containing .nomedia are always ignored. */
     val ignore: List<String> = emptyList(),
     /** Also list Muvi-readable files already in this folder that Muvi did not download or import. */
-    val scanFolder: Boolean = false,
+    val scanFolder: Boolean = true,
     /** Smart spaces have no folder (empty), layout, naming or skip-existing and are never a download target. */
     val type: SpaceType = SpaceType.FOLDER,
     /** Null = the built-in tone (music cobalt, videos violet, downloads slate; custom spaces rotate). [SpaceLogic.sanitize] fills it in. */

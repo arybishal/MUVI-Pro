@@ -1,8 +1,20 @@
 {
- "main": "ink-tide",
+ "main": "muvi-pro",
  "accent": "#2855CE",
  "defaultAlias": ".MainLauncher",
  "icons": [
+  {
+   "id": "muvi-pro",
+   "name": "MUVI Pro",
+   "fixedColours": true,
+   "accents": [
+    {
+     "hex": "#2855CE",
+     "alias": ".MainLauncher",
+     "preview": "ic_launcher"
+    }
+   ]
+  },
   {
    "id": "ink-tide",
    "name": "MUVI",
@@ -10,8 +22,8 @@
    "accents": [
     {
      "hex": "#2855CE",
-     "alias": ".MainLauncher",
-     "preview": "ic_launcher"
+     "alias": ".AppIcon_ink_tide_2855ce",
+     "preview": "ic_launcher_ink_tide_2855ce"
     }
    ]
   },

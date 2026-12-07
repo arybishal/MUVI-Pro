@@ -32,15 +32,15 @@ class LibraryLogicTest {
         assertEquals("Band - Song", SpaceLogic.fileStem(music.copy(naming = SpaceNaming.ARTIST_TITLE), ctx))
     }
     @Test fun folderPathsAndLegacyDownloads() {
-        assertEquals("Music/Muvi Music/Album", SpaceLogic.folderPath(StorageRoot.MUSIC, music, "Album"))
-        assertEquals("Music/Muvi", SpaceLogic.folderPath(StorageRoot.MUSIC, downloads, ""))
-        assertEquals("Movies/Muvi", SpaceLogic.folderPath(StorageRoot.MOVIES, downloads, ""))
-        assertEquals("Download/Muvi", SpaceLogic.folderPath(StorageRoot.DOWNLOAD, downloads, ""))
+        assertEquals("Music/MUVI Music/Album", SpaceLogic.folderPath(StorageRoot.MUSIC, music, "Album"))
+        assertEquals("Music/MUVI", SpaceLogic.folderPath(StorageRoot.MUSIC, downloads, ""))
+        assertEquals("Movies/MUVI", SpaceLogic.folderPath(StorageRoot.MOVIES, downloads, ""))
+        assertEquals("Download/MUVI", SpaceLogic.folderPath(StorageRoot.DOWNLOAD, downloads, ""))
     }
     @Test fun spaceOfRelativePath() {
         val spaces = defaultSpaces()
-        assertEquals("music" to "Album", SpaceLogic.spaceOf("Music/Muvi Music/Album/", spaces)!!.let { it.first.id to it.second })
-        assertEquals("downloads" to "", SpaceLogic.spaceOf("Movies/Muvi/", spaces)!!.let { it.first.id to it.second })
+        assertEquals("music" to "Album", SpaceLogic.spaceOf("Music/MUVI Music/Album/", spaces)!!.let { it.first.id to it.second })
+        assertEquals("downloads" to "", SpaceLogic.spaceOf("Movies/MUVI/", spaces)!!.let { it.first.id to it.second })
         assertNull(SpaceLogic.spaceOf("Music/Other/", spaces))
         assertNull(SpaceLogic.spaceOf("DCIM/Muvi/", spaces))
     }
@@ -70,6 +70,8 @@ class LibraryLogicTest {
     }
 
     // ---- settings migration ------------------------------------------------------------------
+    @Test fun aStoredJustDownloadsComesBackAsComplete() = assertTrue(SpaceLogic.decode(JSONObject().put("enabled", false)).enabled)
+
     @Test fun settingsAbsentMigratesToDefaults() {
         val d = SpaceLogic.decode(null)
         // a new install has the three built-ins and Favorites (given once)
@@ -77,7 +79,7 @@ class LibraryLogicTest {
         assertEquals(defaultSpaces(), SpaceLogic.decode(JSONObject()).spaces)
         assertEquals(listOf("downloads", "music", "videos", "favorites"), d.spaces.map { it.id })
         val legacy = d.spaces.first { it.id == "downloads" }
-        assertEquals("Muvi", legacy.folder)
+        assertEquals("MUVI", legacy.folder)
     }
     @Test fun settingsRoundTripAndRepair() {
         val custom = LibrarySettings(crossfade = 5, spaces = defaultSpaces() + Space("w", "Watch later", SpaceKind.VIDEO, "Watch Later", skipExisting = true, ignore = listOf("tmp"), scanFolder = true), otherRoute = "w")

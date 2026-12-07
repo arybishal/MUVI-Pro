@@ -440,8 +440,6 @@ object UiTags {
     const val FULL_LYRICS_FULL = "full-lyrics-full"
     const val FULL_SLEEP = "full-sleep"
     const val FULL_SONG_INFO = "full-song-info"
-    const val SETTING_MODE_FULL = "setting-mode-full"
-    const val SETTING_MODE_DOWNLOADER = "setting-mode-downloader"
     const val SETTING_PURE_BLACK = "setting-pure-black"
 
     // Activity centre.

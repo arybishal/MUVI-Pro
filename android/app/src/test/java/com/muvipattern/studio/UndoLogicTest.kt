@@ -101,7 +101,7 @@ class UndoLogicTest {
     @Test fun deleteNoticesNameWhereFilesWent() {
         assertEquals("Deleted “Song”", UndoLogic.deletedNotice(listOf("Song"), 1, 1))
         assertEquals("Deleted 3 files", UndoLogic.deletedNotice(emptyList(), 3, 3))
-        assertEquals("Deleted 3 files. Files outside the Muvi folder were removed from the phone for good.", UndoLogic.deletedNotice(emptyList(), 3, 2))
+        assertEquals("Deleted 3 files. Files outside the MUVI folder were removed from the phone for good.", UndoLogic.deletedNotice(emptyList(), 3, 2))
         assertEquals("Deleted “Song”. It was removed from the phone for good.", UndoLogic.deletedNotice(listOf("Song"), 1, 0))
     }
 

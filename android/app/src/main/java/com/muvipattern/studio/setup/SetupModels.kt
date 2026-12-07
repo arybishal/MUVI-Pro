@@ -175,10 +175,10 @@ internal interface SetupActions {
     /** The earlier files step: not now. First start carries on to the folder; Settings goes back to the app. */
     fun skipEarlier() {}
     /**
-     * The last start page: Start was tapped. With Muvi Complete and the music and video permission held, the files an earlier Muvi
-     * saved are looked for (the step shows only when some are found); otherwise the app opens. The mode itself is saved by the screen.
+     * The last start page: Start was tapped. With the music and video permission held, the files an earlier Muvi saved are looked
+     * for (the step shows only when some are found); otherwise the app opens.
      */
-    fun finishStart(complete: Boolean) {}
+    fun finishStart() {}
 }
 
 /** Texts that appear more than once (and are tested). */

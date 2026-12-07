@@ -48,7 +48,12 @@ class AppIconsTest {
                 assertTrue(File(main, "res/$folder/${accent.preview}.xml").exists())
                 assertTrue(File(main, "res/$folder/${accent.preview}_round.xml").exists())
             }
-            assertTrue(File(main, "res/drawable/${accent.preview}_foreground.xml").exists())
+            // A raster design ships a PNG foreground; a vector design ships the XML one.
+            assertTrue(
+                "${accent.preview} foreground",
+                File(main, "res/drawable/${accent.preview}_foreground.xml").exists() ||
+                    File(main, "res/drawable-nodpi/${accent.preview}_foreground.png").exists(),
+            )
             assertTrue(File(main, "res/drawable/${accent.preview}_monochrome.xml").exists())
         }
     }

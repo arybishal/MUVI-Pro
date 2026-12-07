@@ -3,8 +3,8 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 android {
     sourceSets {
         // One fixture runner per area (music, providers) for the JVM unit test and the device test (same code, two places that read the fixtures).
-        getByName("test").java.srcDir("src/sharedTest/java")
-        getByName("androidTest").java.srcDir("src/sharedTest/java")
+        getByName("test").kotlin.srcDir("src/sharedTest/java")
+        getByName("androidTest").kotlin.srcDir("src/sharedTest/java")
         // The engine fixtures travel only inside the test APK; they are never part of the app.
         getByName("androidTest").assets.srcDir("../../fixtures")
     }
@@ -14,8 +14,8 @@ android {
         applicationId = "com.muvipattern.studio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "1.1.5"
+        versionCode = 36
+        versionName = "1.1.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         // Cloud accounts: the public client ids of this build (build variables, never secrets; empty means the provider shows "Not available in this build").

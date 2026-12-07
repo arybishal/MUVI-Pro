@@ -41,7 +41,7 @@ class CombineRefusalTest {
     private fun refusal(gap: String?, online: Boolean = true) = MergeService(envWith(gap, online)).combinePreview("desk").refusal.orEmpty()
 
     @Test fun aConnectedDeviceThatOffersNothingSaysWhy() {
-        assertTrue(refusal("none").startsWith("Desk PC has no Muvi folder yet"))
+        assertTrue(refusal("none").startsWith("Desk PC has no MUVI folder yet"))
         assertTrue(refusal("held").startsWith("Desk PC already shares this library"))
         assertTrue(refusal("denied").startsWith("Desk PC does not let this phone read its library"))
         assertTrue(refusal("unshared").startsWith("Desk PC has not shared its library with this phone yet. On Desk PC, open Settings › Devices"))

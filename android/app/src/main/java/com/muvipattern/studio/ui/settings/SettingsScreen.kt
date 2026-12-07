@@ -135,7 +135,6 @@ private fun CategoryPage(
         SettingsCategory.LIBRARY -> listOf(
             Section("audio-playback") { AudioPlaybackSettingsGroup(vm) },
             Section("music-services") { MusicPlayerServicesGroup(vm) },
-            Section(SettingsGroups.MODE) { ModeGroup(vm, settings) },
             Section(SettingsGroups.LIBRARY) { LibraryGroup(vm, settings) },
         )
         SettingsCategory.LIBRARY_CONTENT -> listOf(
@@ -578,30 +577,6 @@ private fun SupportGroup(vm: StudioViewModel) {
         NavRow("Support MUVI", subtitle = "MUVI is free. Help keep it going.", icon = Icons.Outlined.Favorite,
             modifier = Modifier.testTag(UiTags.SUPPORT_ROW), trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) }) {
             vm.open(SubPage.SUPPORT)
-        }
-    }
-}
-
-/** Library & playback › Muvi mode: the Library on/off setting under a clearer name (the only place it is set). */
-@Composable
-private fun ModeGroup(vm: StudioViewModel, settings: EngineSettings) {
-    val full = settings.library.enabled
-    SettingsGroup("MUVI mode", tag = UiTags.setting("mode")) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(false to Start.DOWNLOADS, true to Start.COMPLETE).forEachIndexed { index, (isFull, label) ->
-                    SegmentedButton(
-                        selected = full == isFull, onClick = { vm.chooseMode(isFull) },
-                        shape = SegmentedButtonDefaults.itemShape(index, 2),
-                        modifier = Modifier.testTag(if (isFull) UiTags.SETTING_MODE_FULL else UiTags.SETTING_MODE_DOWNLOADER),
-                    ) { Text(label, maxLines = 1) }
-                }
-            }
-            Text(
-                if (full) "Home, Search and Library with a built-in player for songs, videos and photos. Nothing on your phone changes if you switch."
-                else "Only Downloads: paste a link, pick the quality, find the file in a folder. No library and no player. Nothing on your phone changes if you switch.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
-            )
         }
     }
 }

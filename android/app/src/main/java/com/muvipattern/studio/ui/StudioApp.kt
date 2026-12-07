@@ -49,6 +49,8 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.muvipattern.studio.ui.components.LiquidBottomTab
+import com.muvipattern.studio.ui.components.LiquidBottomTabs
 import com.muvipattern.studio.ui.theme.LiquidGlassPreset
 import com.muvipattern.studio.ui.theme.LocalBackdrop
 import com.muvipattern.studio.ui.theme.liquidGlassChrome
@@ -180,8 +182,7 @@ fun StudioApp(vm: StudioViewModel) {
         // The first start and the setup of an earlier library replace the app until they are done or skipped.
         if (setup != null && gate != null && gate.gate != com.muvipattern.studio.setup.Gate.NONE) com.muvipattern.studio.ui.setup.SetupFlow(
             gate, setup,
-            // the start pages choose the mode; having offered notifications there, the first download does not ask a second time
-            onMode = vm::chooseMode,
+            // having offered notifications on the last start page, the first download does not ask a second time
             onNotificationsOffered = { vm.prefs.notificationPermissionAsked = true },
         )
         else StudioScaffold(vm)
@@ -415,130 +416,20 @@ private fun MainShell(vm: StudioViewModel, actions: JobActions, groupActions: Gr
                 // Downloads, Home, the Library home and Settings draw their own 26sp titles; only the plain history keeps a top bar.
                 if (destination == Destination.LIBRARY && !libraryOn) LibraryTopBar(vm, scroll, librarySort) { librarySort = it }
             },
-            bottomBar = {
-                val browserFullscreen = destination == Destination.BROWSER
-                // A selection in the Library swaps the bottom navigation for its own action bar; the Browser runs full-page with its own bottom bar.
-                if (!browserFullscreen && !(destination == Destination.LIBRARY && libraryOn && vm.librarySelecting)) CompositionLocalProvider(LocalBackdrop provides shellBackdrop) { Column {
-                    // The mini player sits above the bottom navigation on every tab while the library is on.
-                    if (libraryOn) MiniPlayer(vm)
-                    if (!wide) Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 36.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val isDark = Studio.colors.dark
-                        val pillBg = if (isDark) Studio.colors.navPill else MaterialTheme.colorScheme.surfaceContainer
-                        val activeBubble = if (isDark) MaterialTheme.colorScheme.primary else Studio.colors.bentoViolet
-                        val inactiveIcon = if (isDark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f)
-
-                        androidx.compose.material3.Surface(
-                            shape = RoundedCornerShape(24.dp),
-                            color = androidx.compose.ui.graphics.Color.Transparent,
-                            shadowElevation = 0.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                                .liquidGlassChrome(
-                                    shape = RoundedCornerShape(24.dp),
-                                    preset = LiquidGlassPreset.BottomNavigation,
-                                    backdrop = shellBackdrop,
-                                    tint = pillBg,
-                                    isDark = isDark,
-                                ),
-                        ) {
-                            val selectedIndex = items.indexOf(destination).coerceAtLeast(0)
-                            androidx.compose.foundation.layout.BoxWithConstraints(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 6.dp)
-                                    .pointerInput(items) {
-                                        var dragAccum = 0f
-                                        detectHorizontalDragGestures(
-                                            onDragStart = { dragAccum = 0f },
-                                            onHorizontalDrag = { _, dragAmount -> dragAccum += dragAmount },
-                                            onDragEnd = {
-                                                val step = size.width.toFloat() / items.size.coerceAtLeast(1)
-                                                val cur = items.indexOf(destination).coerceAtLeast(0)
-                                                if (kotlin.math.abs(dragAccum) > step * 0.30f) {
-                                                    val delta = if (dragAccum > 0f) 1 else -1
-                                                    val next = (cur + delta).coerceIn(0, items.lastIndex)
-                                                    if (next != cur) vm.navigate(items[next])
-                                                }
-                                            },
-                                        )
-                                    },
-                            ) {
-                                val slotWidth = maxWidth / items.size.coerceAtLeast(1)
-                                val pillSize = 32.dp
-                                val targetX = slotWidth * selectedIndex + (slotWidth - pillSize) / 2
-                                val animatedX by androidx.compose.animation.core.animateDpAsState(
-                                    targetValue = targetX,
-                                    animationSpec = androidx.compose.animation.core.spring(
-                                        dampingRatio = 0.58f,
-                                        stiffness = androidx.compose.animation.core.Spring.StiffnessLow,
-                                    ),
-                                    label = "waterdropX",
-                                )
-                                val deltaDp = kotlin.math.abs(animatedX.value - targetX.value)
-                                val stretch = (1f + (deltaDp / 95f).coerceIn(0f, 0.45f))
-                                val squash = (1f - (deltaDp / 260f).coerceIn(0f, 0.22f))
-
-                                // Liquid water-bubble indicator pulling out & gliding between tabs
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.CenterStart)
-                                        .offset(x = animatedX)
-                                        .size(pillSize)
-                                        .graphicsLayer {
-                                            scaleX = stretch
-                                            scaleY = squash
-                                        }
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(activeBubble),
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.SpaceEvenly,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    items.forEach { item ->
-                                        val selected = destination == item
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxHeight()
-                                                .clickable(
-                                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                                    indication = null,
-                                                    role = androidx.compose.ui.semantics.Role.Tab,
-                                                    onClickLabel = item.label,
-                                                ) { vm.navigate(item) }
-                                                .testTag(UiTags.nav(item)),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            CompositionLocalProvider(
-                                                androidx.compose.material3.LocalContentColor provides
-                                                    if (selected) androidx.compose.ui.graphics.Color.White else inactiveIcon
-                                            ) {
-                                                Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-                                                    DestinationIcon(vm, item, selected)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } }
-            },
             contentWindowInsets = if (wide) WindowInsets(0) else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
         ) { padding ->
-            val bottom = PaddingValues(bottom = 16.dp)
-            // Content ends where the navigation bar begins, so nothing scrolls underneath it.
+            val browserFullscreen = destination == Destination.BROWSER
+            val showBottomOverlay = !browserFullscreen && !(destination == Destination.LIBRARY && libraryOn && vm.librarySelecting)
+            val playerState = vm.player.ui.collectAsStateWithLifecycle()
+            val miniVisible = libraryOn && playerState.value.current?.let { !(it.video && vm.video != null) } == true
+            val bottom = PaddingValues(
+                bottom = when {
+                    wide || !showBottomOverlay -> 16.dp
+                    miniVisible -> 152.dp
+                    else -> 88.dp
+                },
+            )
+            // Content extends behind the floating Liquid Glass navigation bar so scrolling content refracts through it.
             // Banded library pages draw their colour under the status bar themselves, so the top inset is left for them to use.
             val ltr = androidx.compose.ui.platform.LocalLayoutDirection.current
             val edgeTop = libraryOn && destination == Destination.LIBRARY && vm.subPage == null && vm.libraryRoute.banded()
@@ -548,15 +439,62 @@ private fun MainShell(vm: StudioViewModel, actions: JobActions, groupActions: Gr
                 if (destination != Destination.HOME) com.muvipattern.studio.ui.home.rememberHomeShelves(vm, libraryUi)
                 if (destination != Destination.LIBRARY) com.muvipattern.studio.ui.library.rememberLibraryShelves(libraryUi)
             }
-            Box(Modifier.padding(inset).consumeWindowInsets(inset).imePadding().fillMaxSize().layerBackdrop(shellBackdrop)) {
-                when (destination) {
-                    Destination.HOME -> com.muvipattern.studio.ui.home.HomeTab(vm, libraryUi, bottom)
-                    Destination.SEARCH -> com.muvipattern.studio.ui.search.SearchTab(vm, libraryUi, bottom)
-                    Destination.BROWSER -> com.muvipattern.studio.ui.browser.BrowserTab(vm, bottom)
-                    Destination.DOWNLOADS -> DownloadsScreen(vm, actions, groupActions, clipboard, paste, bottom)
-                    Destination.LIBRARY -> if (libraryOn) LibraryTab(vm, libraryUi, bottom) else LibraryScreen(vm, actions, groupActions, librarySort, bottom)
-                    Destination.MUSIC -> com.muvipattern.studio.ui.music.MusicTab(vm, bottom)
-                    Destination.SETTINGS -> SettingsScreen(vm, bottom)
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.padding(inset).consumeWindowInsets(inset).imePadding().fillMaxSize().layerBackdrop(shellBackdrop)) {
+                    when (destination) {
+                        Destination.HOME -> com.muvipattern.studio.ui.home.HomeTab(vm, libraryUi, bottom)
+                        Destination.SEARCH -> com.muvipattern.studio.ui.search.SearchTab(vm, libraryUi, bottom)
+                        Destination.BROWSER -> com.muvipattern.studio.ui.browser.BrowserTab(vm, bottom)
+                        Destination.DOWNLOADS -> DownloadsScreen(vm, actions, groupActions, clipboard, paste, bottom)
+                        Destination.LIBRARY -> if (libraryOn) LibraryTab(vm, libraryUi, bottom) else LibraryScreen(vm, actions, groupActions, librarySort, bottom)
+                        Destination.MUSIC -> com.muvipattern.studio.ui.music.MusicTab(vm, bottom)
+                        Destination.SETTINGS -> SettingsScreen(vm, bottom)
+                    }
+                }
+                if (showBottomOverlay) {
+                    CompositionLocalProvider(LocalBackdrop provides shellBackdrop) {
+                        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                            // The mini player sits above the bottom navigation on every tab while the library is on.
+                            if (libraryOn) MiniPlayer(vm)
+                            if (!wide) {
+                                val selectedIndex = items.indexOf(destination).coerceAtLeast(0)
+                                LiquidBottomTabs(
+                                    selectedTabIndex = { selectedIndex },
+                                    onTabSelected = { index ->
+                                        items.getOrNull(index)?.let { vm.navigate(it) }
+                                    },
+                                    backdrop = shellBackdrop,
+                                    tabsCount = items.size,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .navigationBarsPadding()
+                                        .padding(horizontal = 28.dp, vertical = 10.dp),
+                                ) { forBackdrop ->
+                                    items.forEach { item ->
+                                        val selected = destination == item
+                                        val tint = if (forBackdrop) {
+                                            androidx.compose.material3.LocalContentColor.current
+                                        } else if (selected) {
+                                            if (Studio.colors.dark) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            androidx.compose.material3.LocalContentColor.current
+                                        }
+                                        LiquidBottomTab(
+                                            onClick = { vm.navigate(item) },
+                                            label = item.label,
+                                            modifier = if (forBackdrop) Modifier else Modifier.testTag(UiTags.nav(item)),
+                                        ) {
+                                            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides tint) {
+                                                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                                                    DestinationIcon(vm, item, selected, showBadgeTag = !forBackdrop)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -584,7 +522,7 @@ fun SettingsButton(vm: StudioViewModel, modifier: Modifier = Modifier) {
 
 /** Navigation icon; the Downloads badge reads only the derived active count, not every progress tick. */
 @Composable
-private fun DestinationIcon(vm: StudioViewModel, item: Destination, selected: Boolean) {
+private fun DestinationIcon(vm: StudioViewModel, item: Destination, selected: Boolean, showBadgeTag: Boolean = true) {
     val icon = when (item) {
         Destination.HOME -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
         Destination.SEARCH -> if (selected) Icons.Filled.Search else Icons.Outlined.Search
@@ -597,7 +535,7 @@ private fun DestinationIcon(vm: StudioViewModel, item: Destination, selected: Bo
     if (item != Destination.DOWNLOADS) { Icon(icon, contentDescription = null); return }
     val jobs = vm.engine.jobs.collectAsStateWithLifecycle()
     val active by remember { derivedStateOf { jobs.value.count { it.status.active } } }
-    BadgedBox(badge = { if (active > 0) Badge(Modifier.testTag(UiTags.DOWNLOADS_BADGE)) { Text("$active") } }) { Icon(icon, contentDescription = null) }
+    BadgedBox(badge = { if (active > 0) Badge(if (showBadgeTag) Modifier.testTag(UiTags.DOWNLOADS_BADGE) else Modifier) { Text("$active") } }) { Icon(icon, contentDescription = null) }
 }
 
 @Composable

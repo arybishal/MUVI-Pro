@@ -81,9 +81,11 @@ object SpaceLogic {
         return space.ignore.any { it.equals(first, ignoreCase = true) }
     }
 
-    /** Cleans a user-provided folder into a clean relative path; throws a readable message when nothing usable remains. */
+    /** Cleans a user-provided folder into a clean relative path or SAF tree URI; throws a readable message when nothing usable remains. */
     fun cleanFolder(value: String): String {
-        val parts = value.replace('\\', '/').split('/').map { it.trim() }.filter { it.isNotEmpty() && it != "." && it != ".." }
+        val trimmed = value.trim()
+        if (trimmed.startsWith("content://")) return trimmed
+        val parts = trimmed.replace('\\', '/').split('/').map { it.trim() }.filter { it.isNotEmpty() && it != "." && it != ".." }
         require(parts.isNotEmpty()) { "Choose a folder name." }
         require(parts.size <= 3) { "Use a folder name with at most three levels." }
         val cleaned = parts.map { segment(it, 60) }
@@ -276,7 +278,8 @@ object SpaceLogic {
         val offered = json.optJSONArray("offered")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf { id -> id.isNotBlank() && id.length <= 64 } } }.orEmpty().distinct()
         return withKept(
             LibrarySettings(
-                enabled = json.optBoolean("enabled", defaults.enabled), builtInPlayer = json.optBoolean("builtInPlayer", defaults.builtInPlayer),
+                // The phone is always MUVI Complete: a stored "Just downloads" (enabled = false) comes back on.
+                enabled = true, builtInPlayer = json.optBoolean("builtInPlayer", defaults.builtInPlayer),
                 normalize = json.optBoolean("normalize", defaults.normalize), crossfade = json.optInt("crossfade", 0).coerceIn(0, 12),
                 spaces = filled, musicRoute = route("musicRoute", defaults.musicRoute), otherRoute = route("otherRoute", defaults.otherRoute),
                 importTags = json.optBoolean("importTags", defaults.importTags), offered = offered,
@@ -300,7 +303,7 @@ object SpaceLogic {
         val ignore = json.optJSONArray("ignore")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf { s -> s.isNotBlank() } } } ?: emptyList()
         return Space(id, name, kind, folder, if (layout == FolderLayout.ARTIST_ALBUM && kind != SpaceKind.MUSIC) FolderLayout.COLLECTION else layout,
             SpaceNaming.entries.firstOrNull { it.wire == json.optString("naming") } ?: SpaceNaming.TITLE,
-            json.optBoolean("skipExisting", kind == SpaceKind.MUSIC), ignore, json.optBoolean("scanFolder", false), SpaceType.FOLDER, color, icon, pinned, null)
+            json.optBoolean("skipExisting", kind == SpaceKind.MUSIC), ignore, json.optBoolean("scanFolder", true), SpaceType.FOLDER, color, icon, pinned, null)
     }
 
     /** Applies [validate] to every space, fills defaults and keeps routes on folder spaces; used before settings are stored. */

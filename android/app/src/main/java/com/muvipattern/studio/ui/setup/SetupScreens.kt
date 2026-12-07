@@ -139,8 +139,6 @@ object SetupTags {
 @Composable
 internal fun SetupFlow(
     ui: SetupUi, actions: SetupActions, modifier: Modifier = Modifier,
-    /** The start pages ask the app to save the mode (Muvi Complete or Just downloads) when Start is tapped. */
-    onMode: (complete: Boolean) -> Unit = {},
     /** The permissions page offered notifications, so the first download does not ask again right after. */
     onNotificationsOffered: () -> Unit = {},
     /** Tests of the detailed steps open on them; the app always opens on the start pages. */
@@ -166,20 +164,19 @@ internal fun SetupFlow(
             null -> actions.consentResult(false)
         }
     }
-    // First start: the five start pages (Welcome, How, Mode, Folder, Permissions). "Advanced setup" opens today's detailed Welcome and
+    // First start: the four start pages (Welcome, How, Folder, Permissions). "Advanced setup" opens today's detailed Welcome and
     // Where steps instead, until a folder is chosen; the files of an earlier Muvi (EARLIER) and every other step are unchanged.
     val startStep = ui.gate == Gate.FIRST_START && (ui.step == SetupStep.WELCOME || ui.step == SetupStep.WHERE)
     var advanced by rememberSaveable { mutableStateOf(startInAdvanced) }
     var startPage by rememberSaveable { mutableIntStateOf(0) }
-    var complete by rememberSaveable { mutableStateOf(true) }
     val onStartPages = startStep && (!advanced || ui.startReady)
     BackHandler(enabled = startStep && advanced && !ui.startReady && !startInAdvanced) {
         if (ui.step == SetupStep.WHERE) actions.back() else advanced = false
     }
     Surface(modifier.fillMaxSize().testTag(SetupTags.ROOT), color = MaterialTheme.colorScheme.background) {
         if (onStartPages) StartPages(
-            ui, actions, startPage, { startPage = it }, complete, { complete = it }, onAdvanced = { advanced = true },
-            onMode = onMode, onNotificationsOffered = onNotificationsOffered,
+            ui, actions, startPage, { startPage = it }, onAdvanced = { advanced = true },
+            onNotificationsOffered = onNotificationsOffered,
         ) else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // the welcome is a centred moment of its own (no step bar); every other step reads from the top
             val welcome = ui.step == SetupStep.WELCOME

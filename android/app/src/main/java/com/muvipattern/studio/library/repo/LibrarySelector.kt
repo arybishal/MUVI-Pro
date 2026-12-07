@@ -34,7 +34,9 @@ internal object LibrarySelector {
         com.muvipattern.studio.merge.MergeRuntime.recoverBeforeOpen(context)
         // a move that was killed after its last check finishes switching the profile to the new place
         com.muvipattern.studio.move.MoveRecovery.beforeOpen(context)
-        val profile = profiles.current() ?: return null
+        val profile = profiles.current() ?: return createLocal(context, host) {
+            try { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() } catch (e: Exception) { "" }
+        }
         val deviceDir = profiles.deviceDir(context.filesDir, profile.id)
         val appVersion = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() } catch (e: Exception) { "" }
         val tree = Uri.parse(profile.folderTreeUri)
@@ -93,6 +95,55 @@ internal object LibrarySelector {
             device = com.muvipattern.studio.devicemusic.AndroidDeviceMusicPlatform(context, android.provider.DocumentsContract.getTreeDocumentId(tree).substringAfter(':', "")),
         )
     }
+
+    private fun createLocal(context: Context, host: LibraryHost, appVersionProvider: () -> String): LibraryRepository {
+        val localRoot = File(context.filesDir, "local-library")
+        val deviceDir = File(context.filesDir, "local-device").apply { mkdirs() }
+        val statePath = File(deviceDir, "state/state.db").path
+        val remembered = FolderIds(File(deviceDir, "folder-ids.json"))
+        val localActorId = "local-device"
+        fun signerId() = (if (NetRuntime.available) NetRuntime.signer(context) else null)?.let { com.muvipattern.studio.core.net.deviceIdOf(it.spki) }
+        fun newState(libraryId: String, replicaId: String) =
+            SqlMergeState(statePath, libraryId, replicaId, signerId(), AndroidSqlHost()) { Log.w("MuviState", it) }
+        var early: LocalStart? = null
+        return LibraryRepository(
+            host = host,
+            openLocal = {
+                val ids = remembered.read()?.takeIf { File(statePath).isFile }
+                ids?.let { (libraryId, replicaId) ->
+                    LocalStart(newState(libraryId, replicaId), replicaId, { path ->
+                        Uri.fromFile(File(localRoot, path)).toString()
+                    }).also { early = it }
+                }
+            },
+            open = {
+                val signer = if (NetRuntime.available) NetRuntime.signer(context) else null
+                val access = com.muvipattern.studio.copies.LocalDirAccess(localRoot)
+                val opened = when (val res = MuviFolders.open(access)) {
+                    is OpenFolderResult.Ok -> res.folder
+                    else -> MuviFolders.create(access, UUID.randomUUID().toString(), UUID.randomUUID().toString(), java.time.Instant.now().toString())
+                }
+                val readOnly = (MuviFolders.open(access) as? OpenFolderResult.Ok)?.readOnly == true
+                val view = early?.takeIf { !it.dropped }
+                val fits = view != null && view.replicaId == opened.replicaId && remembered.read()?.first == opened.libraryId
+                if (view != null && !fits) throw EarlyViewMismatch()
+                val state = (if (fits) view?.state else null) ?: newState(opened.libraryId, opened.replicaId)
+                remembered.write(opened.libraryId, opened.replicaId)
+                val store = MuviStore.open(
+                    StoreOptions(
+                        folder = access, libraryId = opened.libraryId, actor = localActorId, deviceDir = deviceDir, outboxDir = File(deviceDir, "outbox"), state = state,
+                        newId = { UUID.randomUUID().toString() }, readOnly = readOnly, appVersion = appVersionProvider(), deviceName = Build.MODEL ?: "Android",
+                        onRotate = { _, _ -> }, layout = opened.layout, signer = signer,
+                    ),
+                ).get()
+                RepositoryBackend(store, access, opened.replicaId, state, uriFor = { path -> Uri.fromFile(File(localRoot, path)).toString() }).also { it.layout = opened.layout }
+            },
+            deviceDir = deviceDir,
+            imports = ResolverImports(context.contentResolver),
+            linked = MediaStoreLinked(context),
+            device = com.muvipattern.studio.devicemusic.AndroidDeviceMusicPlatform(context, ""),
+        )
+    }
 }
 
 /** The library and place ids of the profile's folder the last time it opened, so the next start can show the library before it opens. */
@@ -121,4 +172,17 @@ internal class ResolverImports(private val cr: ContentResolver) : ImportSource {
     override fun displayName(uri: String): String =
         cr.query(Uri.parse(uri), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: Uri.parse(uri).lastPathSegment.orEmpty()
     override fun mimeType(uri: String): String? = cr.getType(Uri.parse(uri))
+    override fun linkLocator(uri: String): LinkedLocator? {
+        val parsed = Uri.parse(uri)
+        runCatching { cr.takePersistableUriPermission(parsed, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        MediaStoreLinked.statOf(cr, uri)?.let { return it }
+        val name = displayName(uri)
+        var size = 0L
+        runCatching {
+            cr.query(parsed, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) size = c.getLong(0)
+            }
+        }
+        return LinkedLocator(uri, name, size, 0L, owned = false)
+    }
 }

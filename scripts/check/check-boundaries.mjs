@@ -1,7 +1,7 @@
 // Keeps the layers apart (dev-docs/plans/PROJECT-STRUCTURE.md, "The rules every part follows"): the screens never reach into
 // the engine, shared code never reaches into an app, only main.ts and the preload talk to Electron, and only the core
 // adapters import the generated core bundle. Tests may use Node freely, so they are not checked.
-import {readFileSync, readdirSync} from 'node:fs'
+import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {builtinModules} from 'node:module'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -40,6 +40,7 @@ const RULES = [
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm
 
 function files(dir, out = []) {
+  if (!existsSync(path.join(root, dir))) return out
   for (const entry of readdirSync(path.join(root, dir), {withFileTypes: true})) {
     const rel = `${dir}/${entry.name}`
     if (entry.isDirectory()) files(rel, out)

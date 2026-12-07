@@ -13,9 +13,9 @@ Get the latest version from the [downloads page](https://github.com/muvipattern/
 
 ## First start
 
-MUVI shows a few short pages, then asks two things:
+MUVI shows a few short pages, then asks:
 
-1. **How you want to use it.** **MUVI Complete** gives you the library, playlists and the players. **Just downloads** keeps it a plain downloader. You can change this any time in Settings.
+1. **How you want to use it (Windows only).** **MUVI Complete** gives you the library, playlists and the players. **Just downloads** keeps it a plain downloader. You can change this any time in Settings. On Android MUVI is always Complete.
 2. **Where your MUVI folder goes.** Everything you download is saved in this one folder. Pick the suggested place or your own. See [Your folder, copies and devices](folder-copies-devices.md).
 
 If you used an older version, MUVI offers to bring your library and files into the folder.

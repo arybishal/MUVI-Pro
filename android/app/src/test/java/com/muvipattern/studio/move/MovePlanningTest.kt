@@ -62,10 +62,10 @@ class MovePlanningTest {
     }
 
     @Test fun bringingInSpeaksLikeThePc() {
-        assertEquals("Brought 3 files into your Muvi folder.", BringInWords.summary(3, 0, 0, 0))
-        assertEquals("Brought 1 file into your Muvi folder.", BringInWords.summary(1, 0, 0, 0))
-        assertEquals("Brought 2 files into your Muvi folder. 1 file stayed where it was.", BringInWords.summary(2, 0, 1, 0))
-        assertEquals("New files now go into your Muvi folder.", BringInWords.summary(0, 0, 0, 0))
+        assertEquals("Brought 3 files into your MUVI folder.", BringInWords.summary(3, 0, 0, 0))
+        assertEquals("Brought 1 file into your MUVI folder.", BringInWords.summary(1, 0, 0, 0))
+        assertEquals("Brought 2 files into your MUVI folder. 1 file stayed where it was.", BringInWords.summary(2, 0, 1, 0))
+        assertEquals("New files now go into your MUVI folder.", BringInWords.summary(0, 0, 0, 0))
         assertTrue(BringInWords.summary(2, 0, 0, 1).contains("Android asks before it removes the originals"))
     }
 }

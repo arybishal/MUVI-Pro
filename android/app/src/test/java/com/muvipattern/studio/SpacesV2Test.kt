@@ -322,11 +322,11 @@ class SpacesV2Test {
         val a = SpaceLogic.withKept(LibrarySettings(spaces = defaultFolderSpaces()))
         val b = SpaceLogic.withKept(LibrarySettings(spaces = defaultFolderSpaces()))
         assertEquals(a.spaces, b.spaces)
-        assertEquals("b11c64ea-bcff-5c05-80b4-ab6ed166cc38", com.muvipattern.studio.core.library.LibraryMapping.spaceWireId("favorites"))
+        assertEquals("d9daa94f-d838-5477-891d-aed3cce3f73f", com.muvipattern.studio.core.library.LibraryMapping.spaceWireId("favorites"))
     }
 
     @Test fun settingsRoundTripKeepsSmartSpacesAndOptions() {
-        val smart = Space("gym", "Gym mix", SpaceKind.MIXED, "", FolderLayout.FLAT, type = SpaceType.SMART, color = SpaceColor.RUST, icon = SpaceIcon.DUMBBELL, pinned = true,
+        val smart = Space("gym", "Gym mix", SpaceKind.MIXED, "", FolderLayout.FLAT, scanFolder = false, type = SpaceType.SMART, color = SpaceColor.RUST, icon = SpaceIcon.DUMBBELL, pinned = true,
             rules = SmartRules(SmartMatch.ALL, listOf(SmartRule.Values(SmartField.TAG, listOf("gym", "workout")), SmartRule.AddedWithin(30), SmartRule.Favorite, SmartRule.Unplayed),
                 LibraryItemKind.AUDIO, listOf("downloads")))
         val settings = LibrarySettings(spaces = defaultSpaces() + smart, importTags = false)

@@ -27,7 +27,7 @@ class RecommendedPlaceTest {
 
     @Test fun newerAndroidMakesTheFolderThroughMediaStoreAndOpensThePickerInsideIt() {
         val m = FakeMaker()
-        assertEquals("primary:Documents/Muvi", open(RecommendedPlace.prepare(34, false, m)))
+        assertEquals("primary:Documents/MUVI", open(RecommendedPlace.prepare(34, false, m)))
         assertEquals(listOf("mediastore"), m.calls)
     }
 
@@ -71,7 +71,7 @@ class RecommendedPlaceTest {
     @Test fun documentsItselfIsRefusedButTheMuviFolderInsideIsFine() {
         assertTrue(FolderPlaces.forbidden("primary:Documents"))
         assertFalse(FolderPlaces.forbidden(RecommendedPlace.DOCUMENT_ID))
-        assertEquals("Internal storage > Documents > Muvi", FolderPlaces.label(RecommendedPlace.DOCUMENT_ID))
+        assertEquals("Internal storage > Documents > MUVI", FolderPlaces.label(RecommendedPlace.DOCUMENT_ID))
     }
 
     @Test fun aChosenFolderContainingMuviOffersThatOne() {

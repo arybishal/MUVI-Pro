@@ -60,6 +60,21 @@ internal class RepoImports(private val core: RepoCore) {
             try {
                 val name = Providers.safeName(source.displayName(uri).ifBlank { "file" }, 120)
                 val stem = name.substringBeforeLast('.', name)
+                val locator = source.linkLocator(uri)
+                if (locator != null) {
+                    if (core.locators.all().values.any { it.uri == locator.uri }) {
+                        duplicates++
+                        continue
+                    }
+                    val itemId = core.newId()
+                    val kind = kindOf(name, source.mimeType(uri))
+                    val place = "$LINKED_PREFIX$spaceId/$name"
+                    val item = LibItem(id = itemId, space = spaceId, place = place, addedAt = core.now().toDouble(), kind = kind, title = stem)
+                    core.locators.putAll(mapOf(itemId to locator))
+                    core.addItems(listOf(item), listOf(LibraryMapping.reviseDraft(itemId, "uri:${locator.uri}", locator.size, emptyList())))
+                    added++
+                    continue
+                }
                 val template = LibItem(id = "", space = spaceId, kind = kindOf(name, source.mimeType(uri)), title = stem, addedAt = core.now().toDouble())
                 val r = addFile(spaceId, "", name, source.open(uri), template)
                 if (r.duplicateOf != null) duplicates++ else added++
@@ -82,6 +97,12 @@ internal class RepoImports(private val core: RepoCore) {
         require(name.isNotEmpty()) { "Give the space a name." }
         require(others.none { it.id != space.id && it.name.equals(name, ignoreCase = true) }) { "Another space already has this name." }
         if (space.type == SpaceType.SMART) return SpaceLogic.validate(space, others)
+        if (space.folder.trim().startsWith("content://")) {
+            val folder = space.folder.trim()
+            require(others.none { it.id != space.id && it.type == SpaceType.FOLDER && it.folder.equals(folder, ignoreCase = true) }) { "Another space already uses this folder." }
+            val layout = if (space.layout == com.muvipattern.studio.FolderLayout.ARTIST_ALBUM && space.kind != SpaceKind.MUSIC) com.muvipattern.studio.FolderLayout.COLLECTION else space.layout
+            return space.copy(name = name, folder = folder, layout = layout, ignore = space.ignore.map { it.trim() }.filter { it.isNotEmpty() && '/' !in it }.distinct().take(50), rules = null)
+        }
         val parts = space.folder.replace('\\', '/').split('/').map { it.trim() }.filter { it.isNotEmpty() && it != "." && it != ".." }
         require(parts.isNotEmpty()) { "Choose a folder name." }
         require(parts.size <= 3) { "Use a folder name with at most three levels." }

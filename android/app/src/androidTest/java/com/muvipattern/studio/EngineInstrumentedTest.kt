@@ -16,18 +16,21 @@ class EngineInstrumentedTest {
         val icon = context.packageManager.getApplicationIcon(context.packageName)
         assertTrue("Launcher must use a custom adaptive icon", icon is android.graphics.drawable.AdaptiveIconDrawable)
         val adaptive = icon as android.graphics.drawable.AdaptiveIconDrawable
-        assertEquals(android.graphics.Color.rgb(8, 9, 11), (adaptive.background as android.graphics.drawable.ColorDrawable).color)
+        assertEquals(android.graphics.Color.rgb(19, 19, 19), (adaptive.background as android.graphics.drawable.ColorDrawable).color)
         if (android.os.Build.VERSION.SDK_INT >= 33) assertNotNull("Themed launcher needs a monochrome layer", adaptive.monochrome)
         val bitmap = android.graphics.Bitmap.createBitmap(108, 108, android.graphics.Bitmap.Config.ARGB_8888)
         adaptive.setBounds(0, 0, 108, 108)
         adaptive.draw(android.graphics.Canvas(bitmap))
         val pixels = IntArray(108 * 108)
         bitmap.getPixels(pixels, 0, 108, 0, 0, 108, 108)
-        // The Ink Tide shark is painted art: its cobalt waves and ivory shark show as many shades, not one exact colour.
-        fun cobalt(c: Int) = android.graphics.Color.blue(c) > 120 && android.graphics.Color.blue(c) > android.graphics.Color.red(c) * 1.8
+        // The MUVI Pro tile is painted art: its grey tile and white ribbon M show as many shades, not one exact colour.
+        fun tileGrey(c: Int): Boolean {
+            val r = android.graphics.Color.red(c); val g = android.graphics.Color.green(c); val b = android.graphics.Color.blue(c)
+            return maxOf(r, g, b) - minOf(r, g, b) < 12 && r in 30..70
+        }
         fun ivory(c: Int) = minOf(android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c)) > 190
-        assertTrue("The cobalt waves must be rendered", pixels.any(::cobalt))
-        assertTrue("The ivory shark must be rendered", pixels.any(::ivory))
+        assertTrue("The grey tile must be rendered", pixels.any(::tileGrey))
+        assertTrue("The white ribbon M must be rendered", pixels.any(::ivory))
         java.io.File(context.cacheDir, "launcher-icon.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 

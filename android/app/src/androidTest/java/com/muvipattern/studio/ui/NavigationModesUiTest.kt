@@ -34,21 +34,15 @@ class NavigationModesUiTest {
 
     private fun freshPrefs() = UiPreferences(ApplicationProvider.getApplicationContext(), "ui-test-" + UUID.randomUUID())
 
-    // ---- first run and the mode setting ---------------------------------------------------------------
+    // ---- first run ------------------------------------------------------------------------------------
 
-    @Test fun settingsSwitchesModeBothWays() {
-        val h = Harness("empty")
+    @Test fun thePhoneHasNoModeSwitchAnywhereInSettings() {
+        val h = Harness("library")
         h.openSettings(SettingsCategory.LIBRARY)
         h.show(rule)
-        rule.waitForTag(UiTags.SETTING_MODE_DOWNLOADER)
-        rule.onNodeWithTag(UiTags.SETTING_MODE_DOWNLOADER).performClick()
-        rule.waitUntil(5_000) { !h.engine.settings.value.library.enabled }
-        rule.waitUntil(5_000) { !rule.exists(UiTags.nav(Destination.HOME)) }
-        rule.onNodeWithTag(UiTags.SETTING_MODE_FULL).performClick()
-        rule.waitUntil(5_000) { h.engine.settings.value.library.enabled }
-        rule.waitForTag(UiTags.nav(Destination.HOME))
-        rule.waitForTag(UiTags.nav(Destination.SEARCH))
-        rule.waitForTag(UiTags.nav(Destination.LIBRARY))
+        rule.waitForTag(UiTags.SETTINGS_LIST)
+        assertFalse("MUVI mode is gone: the phone is always MUVI Complete", rule.hasText("MUVI mode"))
+        assertFalse(rule.hasText("Just downloads"))
     }
 
     // ---- the bar --------------------------------------------------------------------------------------
@@ -166,14 +160,5 @@ class NavigationModesUiTest {
         // A different clip is a new offer; the hash survives a restart of the screen.
         assertTrue(h.vm.offerCopiedLink("clip@2") { link })
         assertEquals(false, h.prefs.lastOfferedClip == null)
-    }
-
-    @Test fun theModeRowIsReachableInSettings() {
-        val h = Harness("empty")
-        h.openSettings(SettingsCategory.LIBRARY)
-        h.show(rule)
-        rule.waitForTag(UiTags.SETTINGS_LIST)
-        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag(UiTags.SETTING_MODE_FULL))
-        rule.onNodeWithTag(UiTags.SETTING_MODE_FULL).assertIsDisplayed()
     }
 }

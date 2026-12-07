@@ -54,7 +54,7 @@ Paths below are relative to the project root.
 | `app/src/main/java/com/lastwave/app/ui/artist/ArtistDetailScreen.kt`, `app/src/main/java/com/lastwave/app/ui/album/AlbumDetailScreen.kt`, `app/src/main/java/com/lastwave/app/ui/playlist/PlaylistDetailScreen.kt` | Shared screen captures and detail glass surfaces. |
 | `app/src/main/java/com/lastwave/app/ui/feed/FeedScreen.kt`, `app/src/main/java/com/lastwave/app/ui/home/HomeScreen.kt`, `app/src/main/java/com/lastwave/app/ui/home/FriendProfileScreen.kt` | Remaining translucent buttons and statistic pills. Existing unrelated feed edits were preserved. |
 | `app/src/main/java/com/lastwave/app/ui/settings/SettingsScreen.kt`, `app/src/main/java/com/lastwave/app/ui/settings/DownloadsScreen.kt` | Lyrics sheet, sheet controls, active download card. |
-| `docs/liquid-glass-migration.md` | Dependency evidence, capture ownership, compatibility and validation limits. |
+| `liquid-glass-migration.md` | Dependency evidence, capture ownership, compatibility and validation limits. |
 
 Only source inspection, published metadata/source reading, edits, and diff review were performed. No Gradle invocation, build, test, lint, dependency refresh, installation, APK generation or runtime testing was performed. Toolchain resolution/compilation, visual fidelity and device behavior remain unverified.
 

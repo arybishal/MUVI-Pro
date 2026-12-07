@@ -46,7 +46,6 @@ import com.muvipattern.studio.ui.UiTags
 import com.muvipattern.studio.ui.components.NavRow
 import com.muvipattern.studio.ui.components.RowSeparator
 import com.muvipattern.studio.ui.components.SettingsGroup
-import com.muvipattern.studio.ui.components.SupportingText
 import com.muvipattern.studio.ui.components.SwitchRow
 import com.muvipattern.studio.ui.library.SpaceEditorSheet
 
@@ -61,10 +60,6 @@ fun LibraryGroup(vm: StudioViewModel, settings: EngineSettings) {
         if (result.values.all { it }) vm.spaces.adoptEarlierFiles() else vm.say("Without access to your audio and video, MUVI can't find earlier files.")
     }
     SettingsGroup("", tag = UiTags.setting("library")) {
-        if (!library.enabled) {
-            SupportingText("The Library tab shows your download history. Choose “MUVI Complete” in MUVI mode above to see your spaces, the player and Save to again.")
-            return@SettingsGroup
-        }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             Text("Open media with", style = MaterialTheme.typography.bodyLarge)
             Text("Another app opens files in whatever app you pick on your phone. “Open in another app” stays in every menu.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

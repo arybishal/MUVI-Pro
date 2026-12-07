@@ -81,7 +81,7 @@ class DeviceSetupLogicTest {
         // held (the deletion guard) can still start, as on Windows: Muvi asks before it acts
         val held = reviewSummary(CopyPreview("p", "held", null), "Work laptop", SetupDirection.BOTH_WAYS)
         assertTrue(held.ready)
-        assertTrue(held.note!!.contains("Muvi will ask you before it starts"))
+        assertTrue(held.note!!.contains("MUVI will ask you before it starts"))
         assertTrue(reviewSummary(CopyPreview("p", "disconnected", null), "Work laptop", SetupDirection.BOTH_WAYS).problem!!.contains("Work laptop is not connected"))
     }
 

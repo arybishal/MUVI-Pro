@@ -4,11 +4,8 @@ import android.Manifest
 import android.os.Build
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,7 +37,6 @@ import com.muvipattern.studio.setup.SetupUi
 import com.muvipattern.studio.ui.theme.MuviTheme
 import com.muvipattern.studio.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -57,7 +53,6 @@ class StartPagesUiTest {
     private class FakeSetup(initial: SetupUi) : SetupActions {
         val state = MutableStateFlow(initial)
         val calls = ArrayList<String>()
-        var mode: Boolean? = null
         override fun start() { calls += "start" }
         override fun back() { calls += "back" }
         override fun chooseRecommended() { calls += "recommended" }
@@ -74,7 +69,7 @@ class StartPagesUiTest {
         override fun permissionsChanged() {}
         override fun consentRequest(): com.muvipattern.studio.setup.ConsentRequest? = null
         override fun consentResult(granted: Boolean) {}
-        override fun finishStart(complete: Boolean) { calls += "finishStart:$complete" }
+        override fun finishStart() { calls += "finishStart" }
     }
 
     private fun first() = SetupUi(gate = Gate.FIRST_START, step = SetupStep.WELCOME)
@@ -83,19 +78,19 @@ class StartPagesUiTest {
         folder = PickedFolder("content://x", "Internal storage > Documents > Muvi", FolderKind.NEW, freeBytes = 48_000_000_000, mode = PickMode.RECOMMENDED),
     )
 
-    private fun show(setup: FakeSetup, dark: Boolean = false, onMode: (Boolean) -> Unit = { setup.mode = it }) {
+    private fun show(setup: FakeSetup, dark: Boolean = false) {
         rule.setContent {
             val ui by setup.state.collectAsState()
-            MuviTheme(mode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { SetupFlow(ui, setup, onMode = onMode) }
+            MuviTheme(mode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) { SetupFlow(ui, setup) }
         }
     }
 
-    private fun page(n: Int) = rule.onNodeWithContentDescription("Page $n of 5")
+    private fun page(n: Int) = rule.onNodeWithContentDescription("Page $n of 4")
     private fun tag(t: String) = rule.onNodeWithTag(t)
     private fun next() { tag(StartTags.PRIMARY).performClick(); rule.waitForIdle() }
 
     private fun waitForPage(n: Int) {
-        rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Page $n of 5").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Page $n of 4").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun theFirstPageShowsTheWordsFromTheSharedCoreAndOneNextButton() {
@@ -110,11 +105,11 @@ class StartPagesUiTest {
         rule.onAllNodesWithText("Not now").assertCountEquals(0)
     }
 
-    @Test fun skipIntroGoesToTheModePageAndIsGoneThere() {
+    @Test fun skipIntroGoesToTheFolderPageAndIsGoneThere() {
         show(FakeSetup(first()))
         tag(StartTags.SKIP).performClick()
         waitForPage(3)
-        rule.onNodeWithText(words.modeTitle).assertIsDisplayed()
+        rule.onNodeWithText(words.folderTitle).assertIsDisplayed()
         tag(StartTags.SKIP).assertDoesNotExist()
     }
 
@@ -135,38 +130,22 @@ class StartPagesUiTest {
         waitForPage(2)
     }
 
-    @Test fun completeIsSelectedAndRecommendedByDefaultAndJustDownloadsCanBePicked() {
-        show(FakeSetup(first()))
-        tag(StartTags.SKIP).performClick()
-        waitForPage(3)
-        tag(StartTags.MODE_COMPLETE).assertIsSelected()
-        tag(StartTags.MODE_DOWNLOADS).assertIsNotSelected()
-        tag(StartTags.MODE_COMPLETE).assert(androidx.compose.ui.test.hasText(words.recommended))
-        tag(StartTags.MODE_DOWNLOADS).assert(androidx.compose.ui.test.hasText(words.recommended).not())
-        rule.onNodeWithText(Start.COMPLETE).assertIsDisplayed()
-        tag(StartTags.MODE_DOWNLOADS).performClick()
-        tag(StartTags.MODE_DOWNLOADS).assertIsSelected()
-        tag(StartTags.MODE_COMPLETE).assertIsNotSelected()
-        rule.onNodeWithText(words.modeLater).assertIsDisplayed()
-    }
-
     @Test fun theFolderPageBlocksNextAndSwipingUntilAFolderIsChosen() {
         val setup = FakeSetup(first())
         show(setup)
         tag(StartTags.SKIP).performClick(); waitForPage(3)
-        next(); waitForPage(4)
         rule.onNodeWithText(words.folderTitle).assertIsDisplayed()
         rule.onNodeWithText(words.haveFolder).assertIsDisplayed()
         // the one button makes the recommended folder; it is not a way past the page
-        rule.onNodeWithText("Use Documents › Muvi").assertIsDisplayed()
+        rule.onNodeWithText("Use Documents › MUVI").assertIsDisplayed()
         tag(StartTags.PRIMARY).performClick()
         assertTrue(setup.calls.contains("recommended"))
         tag(StartTags.page(StartPage.FOLDER)).performTouchInput { swipeLeft() }
         rule.waitForIdle()
-        page(4).assertIsDisplayed()
+        page(3).assertIsDisplayed()
         // once the folder is made the start goes on by itself to the permissions
         rule.runOnUiThread { setup.state.value = ready() }
-        waitForPage(5)
+        waitForPage(4)
         rule.onNodeWithText(words.permissionsTitle).assertIsDisplayed()
     }
 
@@ -175,7 +154,6 @@ class StartPagesUiTest {
         val setup = FakeSetup(picked)
         show(setup)
         tag(StartTags.SKIP).performClick(); waitForPage(3)
-        next(); waitForPage(4)
         rule.onNodeWithText("Internal storage > Photos").assertIsDisplayed()
         tag(StartTags.CHANGE).performClick()
         assertTrue(setup.calls.contains("another"))
@@ -183,64 +161,37 @@ class StartPagesUiTest {
         assertTrue(setup.calls.contains("existing"))
         next()
         assertTrue("Next makes the folder", setup.calls.contains("create"))
-        waitForPage(5)
+        waitForPage(4)
     }
 
     @Test fun advancedSetupOpensTodaysDetailedWelcomeAndTheFolderChoiceComesBack() {
         val setup = FakeSetup(first())
         show(setup)
         tag(StartTags.SKIP).performClick(); waitForPage(3)
-        next(); waitForPage(4)
         rule.onNodeWithText(words.advancedHint).assertIsDisplayed()
         tag(StartTags.ADVANCED).performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithTag(SetupTags.RECOMMENDED).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Create my Muvi folder").assertIsDisplayed()
+        rule.onNodeWithText(com.muvipattern.studio.setup.SetupTexts.WELCOME_START).assertIsDisplayed()
         // the system back gesture returns to the pages
         Espresso.pressBack()
-        waitForPage(4)
-        // a folder made in the advanced steps carries on to the permissions
+        waitForPage(3)
+        // a folder made in the advanced steps carries on to the permissions (the phone is always MUVI Complete)
         tag(StartTags.ADVANCED).performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithTag(SetupTags.RECOMMENDED).fetchSemanticsNodes().isNotEmpty() }
         rule.runOnUiThread { setup.state.value = ready() }
-        waitForPage(5)
+        waitForPage(4)
     }
 
-    @Test fun justDownloadsShowsOnlyTheNotificationsRow() {
-        show(FakeSetup(ready()))
-        tag(StartTags.SKIP).performClick(); waitForPage(3)
-        tag(StartTags.MODE_DOWNLOADS).performClick()
-        next(); waitForPage(4)
-        next(); waitForPage(5)
-        rule.onNodeWithText(words.notifications.title).assertIsDisplayed()
-        rule.onAllNodesWithTag(StartTags.GRANT_MEDIA).assertCountEquals(0)
-        rule.onAllNodesWithTag(StartTags.GRANTED_MEDIA).assertCountEquals(0)
-        rule.onNodeWithText(words.permissionsLater).assertIsDisplayed()
-    }
-
-    @Test fun completeShowsBothRowsAndStartWorksWithoutGranting() {
+    @Test fun thePermissionsPageShowsBothRowsAndStartWorksWithoutGranting() {
         val setup = FakeSetup(ready())
         show(setup)
         tag(StartTags.SKIP).performClick(); waitForPage(3)
         next(); waitForPage(4)
-        next(); waitForPage(5)
         rule.onNodeWithText(words.media.title).assertIsDisplayed()
         rule.onNodeWithText(words.notifications.title).assertIsDisplayed()
         rule.onNodeWithText(words.start).assertIsDisplayed()
         tag(StartTags.PRIMARY).performClick()
-        assertEquals(true, setup.mode)
-        assertTrue(setup.calls.contains("finishStart:true"))
-    }
-
-    @Test fun startAfterJustDownloadsSavesThatModeAndSkipsTheEarlierFilesSearch() {
-        val setup = FakeSetup(ready())
-        show(setup)
-        tag(StartTags.SKIP).performClick(); waitForPage(3)
-        tag(StartTags.MODE_DOWNLOADS).performClick()
-        next(); waitForPage(4)
-        next(); waitForPage(5)
-        tag(StartTags.PRIMARY).performClick()
-        assertEquals(false, setup.mode)
-        assertTrue(setup.calls.contains("finishStart:false"))
+        assertTrue(setup.calls.contains("finishStart"))
     }
 
     /** Needs the notification permission to be missing before the run (the runner revokes it with adb); then Android's own prompt answers. */
@@ -250,9 +201,7 @@ class StartPagesUiTest {
         assumeTrue(ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
         show(FakeSetup(ready()))
         tag(StartTags.SKIP).performClick(); waitForPage(3)
-        tag(StartTags.MODE_DOWNLOADS).performClick()
         next(); waitForPage(4)
-        next(); waitForPage(5)
         tag(StartTags.GRANT_NOTIFICATIONS).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         tag(StartTags.GRANT_NOTIFICATIONS).performClick()
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())

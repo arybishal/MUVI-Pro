@@ -7,6 +7,7 @@ import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import com.muvipattern.studio.folder.writeLocalAtomic
@@ -80,6 +81,17 @@ internal class LinkedStore(private val file: File) {
     }
 }
 
+/** A media file discovered by scanning a directory in place. */
+internal data class ScannedMediaFile(
+    val uri: String,
+    val path: String,
+    val relativeDir: String,
+    val name: String,
+    val kind: String,
+    val size: Long,
+    val mtime: Long,
+)
+
 /** The platform side of linked files (MediaStore on a phone, a fake in tests). May be called from any worker thread. */
 internal interface LinkedMedia {
     /** The file now, or null when it is gone. */
@@ -110,6 +122,9 @@ internal interface LinkedMedia {
 
     /** Removes the file. True when it is gone. */
     fun delete(uri: String): Boolean
+
+    /** Scans [folder] (a SAF tree URI or relative MediaStore folder) in place, or null if unreadable. */
+    fun scanFolder(folder: String, ignore: List<String> = emptyList()): List<ScannedMediaFile>? = null
 }
 
 internal class MediaStoreLinked(private val context: Context) : LinkedMedia {
@@ -178,6 +193,118 @@ internal class MediaStoreLinked(private val context: Context) : LinkedMedia {
     }
 
     override fun delete(uri: String): Boolean = cr.delete(Uri.parse(uri), null, null) > 0 || statOf(cr, uri) == null
+
+    override fun scanFolder(folder: String, ignore: List<String>): List<ScannedMediaFile>? {
+        val trimmed = folder.trim()
+        if (trimmed.isEmpty()) return null
+        if (trimmed.startsWith("content://")) return scanSafTree(Uri.parse(trimmed), ignore)
+        return scanMediaStoreFolder(trimmed, ignore)
+    }
+
+    private fun scanSafTree(treeUri: Uri, ignore: List<String>): List<ScannedMediaFile>? {
+        val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return null
+        val out = ArrayList<ScannedMediaFile>()
+        val stack = ArrayDeque<Pair<String, String>>()
+        stack.add(rootDocId to "")
+        val proj = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+        )
+        while (stack.isNotEmpty()) {
+            val (docId, rel) = stack.removeFirst()
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
+            val dirs = ArrayList<Pair<String, String>>()
+            val files = ArrayList<ScannedMediaFile>()
+            var hasNomedia = false
+            try {
+                cr.query(childrenUri, proj, null, null, null)?.use { c ->
+                    while (c.moveToNext()) {
+                        val childId = c.getString(0) ?: continue
+                        val name = c.getString(1) ?: continue
+                        if (name == ".nomedia") { hasNomedia = true; break }
+                        if (name.startsWith('.')) continue
+                        val mime = c.getString(2) ?: ""
+                        if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                            if (ignore.none { it.equals(name, ignoreCase = true) }) {
+                                dirs += childId to (if (rel.isEmpty()) name else "$rel/$name")
+                            }
+                        } else {
+                            val kind = mediaKindOf(name, mime) ?: continue
+                            val size = if (c.isNull(3)) 0L else c.getLong(3)
+                            val mtime = if (c.isNull(4)) 0L else c.getLong(4) / 1000L
+                            val fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId).toString()
+                            val path = if (rel.isEmpty()) name else "$rel/$name"
+                            files += ScannedMediaFile(fileUri, path, rel, name, kind, size, mtime)
+                        }
+                    }
+                } ?: return null
+            } catch (_: SecurityException) {
+                return null
+            } catch (_: Exception) {
+                continue
+            }
+            if (!hasNomedia) {
+                out.addAll(files)
+                stack.addAll(dirs)
+            }
+        }
+        return out
+    }
+
+    private fun scanMediaStoreFolder(folder: String, ignore: List<String>): List<ScannedMediaFile>? {
+        if (!canRead() || Build.VERSION.SDK_INT < 29) return null
+        val clean = folder.trim('/').replace('\\', '/')
+        if (clean.isEmpty()) return null
+        val roots = listOf("Music/$clean/", "Movies/$clean/", "Download/$clean/", "Pictures/$clean/", "$clean/")
+        val filesUri = MediaStore.Files.getContentUri("external")
+        val out = ArrayList<ScannedMediaFile>()
+        try {
+            cr.query(
+                filesUri,
+                arrayOf(
+                    MediaStore.MediaColumns._ID,
+                    MediaStore.MediaColumns.RELATIVE_PATH,
+                    MediaStore.MediaColumns.DISPLAY_NAME,
+                    MediaStore.MediaColumns.MIME_TYPE,
+                    MediaStore.MediaColumns.SIZE,
+                    MediaStore.MediaColumns.DATE_MODIFIED,
+                ),
+                null, null, null,
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val relPath = (c.getString(1) ?: continue).replace('\\', '/')
+                    val matchedRoot = roots.firstOrNull { relPath.startsWith(it, ignoreCase = true) } ?: continue
+                    val name = c.getString(2) ?: continue
+                    if (name.startsWith('.')) continue
+                    val sub = relPath.substring(matchedRoot.length).trim('/')
+                    if (sub.split('/').any { seg -> seg.startsWith('.') || ignore.any { it.equals(seg, ignoreCase = true) } }) continue
+                    val mime = c.getString(3)
+                    val kind = mediaKindOf(name, mime) ?: continue
+                    val uri = ContentUris.withAppendedId(filesUri, c.getLong(0)).toString()
+                    out += ScannedMediaFile(uri, relPath + name, sub, name, kind, c.getLong(4), c.getLong(5))
+                }
+            } ?: return null
+        } catch (_: Exception) {
+            return null
+        }
+        return out
+    }
+
+    private fun mediaKindOf(name: String, mime: String?): String? {
+        val m = mime?.lowercase().orEmpty()
+        if (m.startsWith("video/")) return "video"
+        if (m.startsWith("audio/")) return "audio"
+        if (m.startsWith("image/")) return "image"
+        return when (name.substringAfterLast('.', "").lowercase()) {
+            "mp4", "m4v", "mkv", "webm", "avi", "mov", "ts", "3gp" -> "video"
+            "mp3", "m4a", "aac", "opus", "ogg", "flac", "wav" -> "audio"
+            "jpg", "jpeg", "png", "webp", "gif", "avif" -> "image"
+            else -> null
+        }
+    }
 
     companion object {
         /** The MediaStore row behind [uri] as a locator, or null when there is none. A missing media permission surfaces as a SecurityException. */

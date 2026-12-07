@@ -256,7 +256,8 @@ class LibraryUiTest {
         rule.onAllNodesWithTag(UiTags.SAVE_TO).onFirst().performClick()
         rule.onNodeWithTag(UiTags.SAVE_TO_CHANGE_DEFAULTS).performClick()
         rule.waitForTag(UiTags.SETTINGS_LIST)
-        rule.waitForTag(UiTags.SETTING_MODE_FULL)
+        rule.onNodeWithTag(UiTags.SETTINGS_LIST).performScrollToNode(hasTestTag(UiTags.setting("player-muvi")))
+        rule.waitForTag(UiTags.setting("player-muvi"))
     }
 
     @Test fun collectionDeselectsSongsAlreadyInTheSpace() {
@@ -291,9 +292,8 @@ class LibraryUiTest {
         h.openSettings(com.muvipattern.studio.ui.settings.SettingsCategory.LIBRARY)
         h.show(rule)
         rule.waitForTag(UiTags.SETTINGS_LIST)
-        // Muvi mode is set only here, at the top of Library & playback
-        rule.onNodeWithTag(UiTags.SETTINGS_LIST).performScrollToNode(hasTestTag(UiTags.SETTING_MODE_FULL))
-        rule.onNodeWithText("Muvi Complete").assertIsDisplayed()
+        // The phone offers no mode switch any more: Library & playback starts with the player row.
+        assertFalse(rule.hasText("MUVI mode"))
         rule.onNodeWithTag(UiTags.SETTINGS_LIST).performScrollToNode(hasTestTag(UiTags.setting("player-other")))
         rule.onNodeWithTag(UiTags.setting("player-other")).performClick()
         rule.waitUntil(5_000) { !h.engine.settings.value.library.builtInPlayer }
