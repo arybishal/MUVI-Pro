@@ -53,6 +53,8 @@ import com.muvipattern.studio.ui.components.LiquidBottomTab
 import com.muvipattern.studio.ui.components.LiquidBottomTabs
 import com.muvipattern.studio.ui.theme.LiquidGlassPreset
 import com.muvipattern.studio.ui.theme.LocalBackdrop
+import com.muvipattern.studio.ui.theme.LocalLiquidGlass
+import com.muvipattern.studio.ui.theme.ambientGlassBackground
 import com.muvipattern.studio.ui.theme.liquidGlassChrome
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Download
@@ -294,6 +296,7 @@ private fun StudioScaffold(vm: StudioViewModel) {
     BackHandler(enabled = vm.subPage != null || vm.destination != Destination.DOWNLOADS || vm.fullPlayer || vm.video != null || vm.photos != null) { vm.back() }
 
     val motion = rememberPlayerMotion()
+    val appBackdrop = rememberLayerBackdrop()
     CompositionLocalProvider(LocalPlayerMotion provides motion, com.muvipattern.studio.ui.media.LocalCardPrefs provides vm.prefs.cardPrefs) {
     Box(Modifier.fillMaxSize()) {
         val reduced = Studio.reducedMotion
@@ -301,7 +304,9 @@ private fun StudioScaffold(vm: StudioViewModel) {
         // The library sits back a little (and is dimmed by the overlay) while the full player is open.
         AnimatedContent(
             targetState = page, label = "page",
-            modifier = Modifier.graphicsLayer { val scale = 1f - 0.05f * motion.p.value.coerceIn(0f, 1f); scaleX = scale; scaleY = scale },
+            modifier = Modifier
+                .graphicsLayer { val scale = 1f - 0.05f * motion.p.value.coerceIn(0f, 1f); scaleX = scale; scaleY = scale }
+                .layerBackdrop(appBackdrop),
             transitionSpec = { fadeIn(tween(if (reduced) 0 else 200)) togetherWith fadeOut(tween(if (reduced) 0 else 150)) },
         ) { target ->
             when {
@@ -323,11 +328,13 @@ private fun StudioScaffold(vm: StudioViewModel) {
             vm.photos?.let { PhotoViewer(vm, it) }
         }
         val covered = vm.video != null || vm.photos != null || (vm.fullPlayer && miniVisible)
-        SnackbarHost(
-            snackbar,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
-                .padding(bottom = if (covered) 16.dp else (if (page == null && !wide) 80.dp else 0.dp) + (if (miniVisible && page == null) 120.dp else 0.dp)),
-        ) { data -> StudioSnackbar(data) }
+        CompositionLocalProvider(LocalBackdrop provides appBackdrop) {
+            SnackbarHost(
+                snackbar,
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
+                    .padding(bottom = if (covered) 16.dp else (if (page == null && !wide) 80.dp else 0.dp) + (if (miniVisible && page == null) 120.dp else 0.dp)),
+            ) { data -> StudioSnackbar(data) }
+        }
     }
     }
 
@@ -398,6 +405,7 @@ private fun MainShell(vm: StudioViewModel, actions: JobActions, groupActions: Gr
     val sheets = remember { com.muvipattern.studio.ui.library.LibrarySheetState() }
     val libraryUi = com.muvipattern.studio.ui.library.rememberLibraryUi(vm, sheets)
     val shellBackdrop = rememberLayerBackdrop()
+    val bgBackdrop = rememberLayerBackdrop()
     Row(Modifier.fillMaxSize()) {
         if (wide) {
             NavigationRail(header = { Spacer(Modifier.size(8.dp)) }) {
@@ -440,15 +448,19 @@ private fun MainShell(vm: StudioViewModel, actions: JobActions, groupActions: Gr
                 if (destination != Destination.LIBRARY) com.muvipattern.studio.ui.library.rememberLibraryShelves(libraryUi)
             }
             Box(Modifier.fillMaxSize()) {
+                // Background-only sibling for cards, panes, and pills inside tabs (never creates a capture cycle).
+                Box(Modifier.fillMaxSize().ambientGlassBackground().layerBackdrop(bgBackdrop))
                 Box(Modifier.padding(inset).consumeWindowInsets(inset).imePadding().fillMaxSize().layerBackdrop(shellBackdrop)) {
-                    when (destination) {
-                        Destination.HOME -> com.muvipattern.studio.ui.home.HomeTab(vm, libraryUi, bottom)
-                        Destination.SEARCH -> com.muvipattern.studio.ui.search.SearchTab(vm, libraryUi, bottom)
-                        Destination.BROWSER -> com.muvipattern.studio.ui.browser.BrowserTab(vm, bottom)
-                        Destination.DOWNLOADS -> DownloadsScreen(vm, actions, groupActions, clipboard, paste, bottom)
-                        Destination.LIBRARY -> if (libraryOn) LibraryTab(vm, libraryUi, bottom) else LibraryScreen(vm, actions, groupActions, librarySort, bottom)
-                        Destination.MUSIC -> com.muvipattern.studio.ui.music.MusicTab(vm, bottom)
-                        Destination.SETTINGS -> SettingsScreen(vm, bottom)
+                    CompositionLocalProvider(LocalBackdrop provides bgBackdrop) {
+                        when (destination) {
+                            Destination.HOME -> com.muvipattern.studio.ui.home.HomeTab(vm, libraryUi, bottom)
+                            Destination.SEARCH -> com.muvipattern.studio.ui.search.SearchTab(vm, libraryUi, bottom)
+                            Destination.BROWSER -> com.muvipattern.studio.ui.browser.BrowserTab(vm, bottom)
+                            Destination.DOWNLOADS -> DownloadsScreen(vm, actions, groupActions, clipboard, paste, bottom)
+                            Destination.LIBRARY -> if (libraryOn) LibraryTab(vm, libraryUi, bottom) else LibraryScreen(vm, actions, groupActions, librarySort, bottom)
+                            Destination.MUSIC -> com.muvipattern.studio.ui.music.MusicTab(vm, bottom)
+                            Destination.SETTINGS -> SettingsScreen(vm, bottom)
+                        }
                     }
                 }
                 if (showBottomOverlay) {
@@ -706,17 +718,18 @@ private fun StudioSnackbar(data: SnackbarData) {
         }
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(18.dp)
+    val glassOn = LocalLiquidGlass.current && LocalBackdrop.current != null
     val glassMod = Modifier.liquidGlassChrome(
         shape = shape,
         preset = LiquidGlassPreset.FloatingControls,
         tint = colors.surfaceContainerHighest,
         isDark = Studio.colors.dark,
     )
-    val solidContainer = colors.surfaceContainerHighest.copy(alpha = 0.94f)
+    val containerColor = if (glassOn) androidx.compose.ui.graphics.Color.Transparent else colors.surfaceContainerHighest.copy(alpha = 0.94f)
     if (visuals is StudioSnackbarVisuals && visuals.secondLabel != null) {
         Snackbar(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).then(swipe).then(glassMod), shape = shape,
-            containerColor = solidContainer, contentColor = colors.onSurface, actionContentColor = colors.primary,
+            containerColor = containerColor, contentColor = colors.onSurface, actionContentColor = colors.primary,
             dismissActionContentColor = colors.onSurfaceVariant,
             dismissAction = {
                 IconButton(onClick = { data.dismiss() }, modifier = Modifier.testTag("snackbar-close")) {
@@ -740,7 +753,7 @@ private fun StudioSnackbar(data: SnackbarData) {
             }
         },
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).then(swipe).then(glassMod), shape = shape,
-        containerColor = solidContainer, contentColor = colors.onSurface, actionColor = colors.primary,
+        containerColor = containerColor, contentColor = colors.onSurface, actionColor = colors.primary,
         dismissActionContentColor = colors.onSurfaceVariant,
     )
 }

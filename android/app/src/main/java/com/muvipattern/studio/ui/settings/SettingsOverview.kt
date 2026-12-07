@@ -83,7 +83,10 @@ import com.muvipattern.studio.ui.StudioViewModel
 import com.muvipattern.studio.ui.UiTags
 import com.muvipattern.studio.ui.components.RowSeparator
 import com.muvipattern.studio.ui.components.ScreenTitle
+import com.muvipattern.studio.ui.theme.LiquidGlassPreset
+import com.muvipattern.studio.ui.theme.LocalLiquidGlass
 import com.muvipattern.studio.ui.theme.Studio
+import com.muvipattern.studio.ui.theme.liquidGlassChrome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -182,10 +185,16 @@ internal fun attentionItems(f: SettingsFacts): List<AttentionItem> = buildList {
 internal fun AttentionBlock(items: List<AttentionItem>, onFix: (AttentionItem) -> Unit, modifier: Modifier = Modifier) {
     if (items.isEmpty()) return
     val colors = MaterialTheme.colorScheme
+    val glassOn = LocalLiquidGlass.current
+    val shape = RoundedCornerShape(18.dp)
+    val tint = Studio.colors.warning.copy(alpha = 0.16f).compositeOver(colors.surface)
+    val glassMod = if (glassOn) {
+        Modifier.liquidGlassChrome(shape = shape, preset = LiquidGlassPreset.Card, tint = tint, isDark = Studio.colors.dark)
+    } else Modifier
     Surface(
         // a warning tint, not the theme's tertiary (green reads as "all good")
-        shape = RoundedCornerShape(18.dp), color = Studio.colors.warning.copy(alpha = 0.16f).compositeOver(colors.surface), contentColor = colors.onSurface,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(UiTags.SETTINGS_ATTENTION),
+        shape = shape, color = if (glassOn) Color.Transparent else tint, contentColor = colors.onSurface,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).then(glassMod).testTag(UiTags.SETTINGS_ATTENTION),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 4.dp)) {
             Text("Needs your attention", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
@@ -274,10 +283,15 @@ internal fun SettingsHomeContent(
         if (attention.isNotEmpty()) item("attention") { Spacer(Modifier.size(4.dp)); AttentionBlock(attention, onFix); Spacer(Modifier.size(8.dp)) }
         item("list") {
             Spacer(Modifier.size(4.dp))
+            val glassOn = LocalLiquidGlass.current
+            val cardShape = RoundedCornerShape(18.dp)
+            val glassMod = if (glassOn) {
+                Modifier.liquidGlassChrome(shape = cardShape, preset = LiquidGlassPreset.Card, tint = Studio.colors.raised, isDark = Studio.colors.dark)
+            } else Modifier
             Surface(
-                shape = RoundedCornerShape(18.dp), color = Studio.colors.raised,
-                border = if (Studio.colors.dark) null else BorderStroke(1.dp, Studio.colors.separator),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                shape = cardShape, color = if (glassOn) Color.Transparent else Studio.colors.raised,
+                border = if (Studio.colors.dark || glassOn) null else BorderStroke(1.dp, Studio.colors.separator),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).then(glassMod),
             ) {
                 Column {
                     rows.forEachIndexed { index, row ->

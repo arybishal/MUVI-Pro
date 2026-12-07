@@ -51,7 +51,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.muvipattern.studio.ui.theme.LiquidGlassPreset
+import com.muvipattern.studio.ui.theme.LocalLiquidGlass
 import com.muvipattern.studio.ui.theme.Studio
+import com.muvipattern.studio.ui.theme.liquidGlassChrome
 import coil3.ComponentRegistry
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -124,10 +127,20 @@ fun MediaThumb(
 /** Raised pane: the only container on a screen; never nested. */
 @Composable
 fun Pane(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) {
+    val glassOn = LocalLiquidGlass.current
+    val shape = MaterialTheme.shapes.medium
+    val glassMod = if (glassOn) {
+        Modifier.liquidGlassChrome(
+            shape = shape,
+            preset = LiquidGlassPreset.Card,
+            tint = Studio.colors.raised,
+            isDark = Studio.colors.dark,
+        )
+    } else Modifier
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Studio.colors.raised,
-        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth().then(glassMod),
+        color = if (glassOn) Color.Transparent else Studio.colors.raised,
+        shape = shape,
         // Surfaces separate by tone (white on porcelain, slate on ink), not by a border around every panel.
     ) {
         Column(Modifier.padding(contentPadding), content = content)

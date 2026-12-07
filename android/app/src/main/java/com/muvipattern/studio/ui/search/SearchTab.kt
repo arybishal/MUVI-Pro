@@ -2,6 +2,7 @@ package com.muvipattern.studio.ui.search
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,16 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.muvipattern.studio.ui.theme.LiquidGlassPreset
+import com.muvipattern.studio.ui.theme.LocalLiquidGlass
+import com.muvipattern.studio.ui.theme.Studio
+import com.muvipattern.studio.ui.theme.liquidGlassChrome
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Download
@@ -154,11 +165,15 @@ fun SearchTab(vm: StudioViewModel, ui: LibraryUi, contentPadding: PaddingValues,
         SearchFilter.PLAYLISTS -> playlists.size
     }
     CompositionLocalProvider(LocalSelectable provides false) {
-        // pinned: the title and the field stay while the results scroll
-        Column(modifier.fillMaxSize()) {
-        com.muvipattern.studio.ui.TabHeader(vm, "Search", null, search = false)
-        SearchField(query, vm::typeSearch, "Search your library, or paste a link", Modifier.padding(horizontal = 16.dp, vertical = 6.dp).testTag(UiTags.SEARCH_FIELD))
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(UiTags.SEARCH_SCREEN), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+        val screenBackdrop = rememberLayerBackdrop()
+        var headerPx by remember { mutableIntStateOf(0) }
+        val headerDp = with(LocalDensity.current) { headerPx.toDp() }
+        // pinned: the title and the field stay while the results scroll behind them
+        Box(modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize().layerBackdrop(screenBackdrop).testTag(UiTags.SEARCH_SCREEN),
+            contentPadding = PaddingValues(top = headerDp, bottom = contentPadding.calculateBottomPadding() + 16.dp),
+        ) {
             if (!typed) {
                 item("hint", contentType = "empty") {
                     EmptyState(
@@ -240,6 +255,20 @@ fun SearchTab(vm: StudioViewModel, ui: LibraryUi, contentPadding: PaddingValues,
             // a long group ends with its growing list asking for the next page
             if (albumRows != null && filter == SearchFilter.ALBUMS) item("albums-end") { LaunchedEffect(albumRows.items.size) { if (albumRows.hasMore) albumRows.wantMore = true } }
             if (artistRows != null && filter == SearchFilter.ARTISTS) item("artists-end") { LaunchedEffect(artistRows.items.size) { if (artistRows.hasMore) artistRows.wantMore = true } }
+        }
+        val glassOn = LocalLiquidGlass.current
+        val headerGlass = if (glassOn) {
+            Modifier.liquidGlassChrome(
+                shape = RectangleShape,
+                preset = LiquidGlassPreset.Overlay,
+                backdrop = screenBackdrop,
+                tint = MaterialTheme.colorScheme.background,
+                isDark = Studio.colors.dark,
+            )
+        } else Modifier
+        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { headerPx = it.height }.then(headerGlass)) {
+            com.muvipattern.studio.ui.TabHeader(vm, "Search", null, search = false, backdrop = null)
+            SearchField(query, vm::typeSearch, "Search your library, or paste a link", Modifier.padding(horizontal = 16.dp, vertical = 6.dp).testTag(UiTags.SEARCH_FIELD))
         }
         }
     }

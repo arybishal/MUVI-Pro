@@ -33,6 +33,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.muvipattern.studio.ui.theme.LiquidGlassPreset
+import com.muvipattern.studio.ui.theme.LocalLiquidGlass
+import com.muvipattern.studio.ui.theme.Studio
+import com.muvipattern.studio.ui.theme.liquidGlassChrome
 
 /**
  * The page title of a top-level screen (Library, Downloads, Settings). [display] uses the large display size of the
@@ -61,6 +65,16 @@ fun ScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: String? 
 @Composable
 fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val glassOn = LocalLiquidGlass.current
+    val pillShape = RoundedCornerShape(8.dp)
+    val glassMod = if (glassOn) {
+        Modifier.liquidGlassChrome(
+            shape = pillShape,
+            preset = LiquidGlassPreset.FloatingControls,
+            tint = if (selected) colors.primaryContainer else colors.surfaceContainer,
+            isDark = Studio.colors.dark,
+        )
+    } else Modifier
     Box(
         modifier.heightIn(min = 48.dp).sizeIn(minWidth = 48.dp)
             .clickable(role = Role.Tab, onClick = onClick)
@@ -68,10 +82,10 @@ fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = if (selected) colors.primaryContainer else Color.Transparent,
-            border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant),
-            modifier = Modifier.height(32.dp),
+            shape = pillShape,
+            color = if (glassOn) Color.Transparent else if (selected) colors.primaryContainer else Color.Transparent,
+            border = if (selected || glassOn) null else BorderStroke(1.dp, colors.outlineVariant),
+            modifier = Modifier.height(32.dp).then(glassMod),
         ) {
             Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 Text(

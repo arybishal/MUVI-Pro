@@ -50,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,8 +87,15 @@ import com.muvipattern.studio.ui.UiTags
 import com.muvipattern.studio.ui.components.FilterPill
 import com.muvipattern.studio.ui.components.MediaThumb
 import com.muvipattern.studio.ui.components.RowTextAction
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.muvipattern.studio.ui.theme.LiquidGlassPreset
+import com.muvipattern.studio.ui.theme.LocalBackdrop
+import com.muvipattern.studio.ui.theme.LocalLiquidGlass
 import com.muvipattern.studio.ui.theme.Motion
 import com.muvipattern.studio.ui.theme.Studio
+import com.muvipattern.studio.ui.theme.ambientGlassBackground
+import com.muvipattern.studio.ui.theme.liquidGlassChrome
 import com.muvipattern.studio.ui.theme.spring
 import com.muvipattern.studio.ui.theme.tabular
 import java.text.DateFormat
@@ -135,10 +143,27 @@ fun ActivityScreen(vm: StudioViewModel, onBack: () -> Unit) {
     val visible = ActivityLogic.filter(shown, filter)
     val days = remember(visible) { ActivityLogic.group(visible, System.currentTimeMillis()) }
 
+    val bgBackdrop = rememberLayerBackdrop()
+    val screenBackdrop = rememberLayerBackdrop()
+    val glassOn = LocalLiquidGlass.current
     Scaffold(
         modifier = Modifier.fillMaxSize().testTag(UiTags.ACTIVITY_SCREEN),
+        containerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
+            val headerMod = if (glassOn) {
+                Modifier.liquidGlassChrome(
+                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    preset = LiquidGlassPreset.Overlay,
+                    backdrop = screenBackdrop,
+                    tint = MaterialTheme.colorScheme.background,
+                    isDark = Studio.colors.dark,
+                )
+            } else Modifier
             TopAppBar(
+                modifier = headerMod,
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.surface,
+                ),
                 title = { Text("Activity", modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag(UiTags.ACTIVITY_BACK)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
@@ -152,6 +177,9 @@ fun ActivityScreen(vm: StudioViewModel, onBack: () -> Unit) {
             )
         },
     ) { padding ->
+        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().ambientGlassBackground().layerBackdrop(bgBackdrop))
+        CompositionLocalProvider(LocalBackdrop provides bgBackdrop) {
         Column(Modifier.padding(padding).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilterPill("All", filter == ActivityFilter.ALL, { filter = ActivityFilter.ALL }, Modifier.testTag(UiTags.activityChip("all")))
@@ -165,7 +193,7 @@ fun ActivityScreen(vm: StudioViewModel, onBack: () -> Unit) {
                 val reduced = Studio.reducedMotion
                 val placement: FiniteAnimationSpec<IntOffset> = if (reduced) snap() else Motion.snappy.spring(IntOffset.VisibilityThreshold)
                 val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-                LazyColumn(Modifier.fillMaxSize().testTag(UiTags.ACTIVITY_LIST)) {
+                LazyColumn(Modifier.fillMaxSize().layerBackdrop(screenBackdrop).testTag(UiTags.ACTIVITY_LIST)) {
                     days.forEach { day ->
                         item(key = "day-${day.label}", contentType = "day") {
                             Text(
@@ -184,6 +212,8 @@ fun ActivityScreen(vm: StudioViewModel, onBack: () -> Unit) {
                     }
                 }
             }
+        }
+        }
         }
     }
 }

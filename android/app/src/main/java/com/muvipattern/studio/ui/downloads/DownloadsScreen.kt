@@ -12,9 +12,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.muvipattern.studio.ui.AggregateSpeed
 import com.muvipattern.studio.ui.components.FilterPill
 import com.muvipattern.studio.ui.components.ScreenTitle
@@ -235,22 +238,19 @@ fun DownloadsScreen(
             with(density) { (info.viewportEndOffset - info.afterContentPadding - empty.offset).toDp().coerceAtLeast(320.dp) }
         }
     }
-    Column(modifier) {
-    // pinned: the title stays while the page scrolls, and its search button appears once the link box has scrolled away
-    com.muvipattern.studio.ui.TabHeader(vm, "Downloads", listState, Modifier.testTag(UiTags.DOWNLOADS_TITLE), searchAfter = 1) {
-        // Large font scales drop the aggregate speed so the title never wraps; rows still show speeds.
-        if (density.fontScale <= 1.15f) AggregateSpeed(vm)
-    }
-    Box(Modifier.weight(1f).fillMaxWidth()) {
-    LazyColumn(
-        state = listState,
-        // Keep the last rows reachable above the floating Download bar while it is shown.
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding(),
-        ),
-        modifier = Modifier.fillMaxSize().testTag(UiTags.QUEUE),
-    ) {
+    val screenBackdrop = rememberLayerBackdrop()
+    var headerPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val headerDp = with(density) { headerPx.toDp() }
+    Box(modifier) {
+        LazyColumn(
+            state = listState,
+            // Keep the last rows reachable above the floating Download bar while it is shown.
+            contentPadding = PaddingValues(
+                top = contentPadding.calculateTopPadding() + headerDp,
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
+            modifier = Modifier.fillMaxSize().layerBackdrop(screenBackdrop).testTag(UiTags.QUEUE),
+        ) {
         item("banner", contentType = "banner") {
             if (vm.updatesFlow.updateBannerVersion != null) UpdateBanner(vm, Modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 12.dp))
         }
@@ -307,6 +307,15 @@ fun DownloadsScreen(
             item("empty", contentType = "empty") { EmptyQueue(onPaste, Modifier.height(emptyHeight)) }
         }
     }
+    // pinned over the list so scrolling content refracts through the glass header
+    com.muvipattern.studio.ui.TabHeader(
+        vm, "Downloads", listState,
+        Modifier.align(Alignment.TopCenter).onSizeChanged { headerPx = it.height }.testTag(UiTags.DOWNLOADS_TITLE),
+        searchAfter = 1,
+        backdrop = screenBackdrop,
+    ) {
+        // Large font scales drop the aggregate speed so the title never wraps; rows still show speeds.
+        if (density.fontScale <= 1.15f) AggregateSpeed(vm)
     }
     // The preview of a link: one sheet over this page, in every case (see PreviewHost).
     PreviewHost(vm)

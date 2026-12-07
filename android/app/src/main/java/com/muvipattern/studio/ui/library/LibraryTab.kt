@@ -19,6 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.backdrop.Backdrop
+import com.muvipattern.studio.ui.theme.LiquidGlassPreset
+import com.muvipattern.studio.ui.theme.LocalBackdrop
+import com.muvipattern.studio.ui.theme.LocalLiquidGlass
+import com.muvipattern.studio.ui.theme.liquidGlassChrome
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -377,10 +384,23 @@ fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, m
  * everything the page shows is selected. It covers exactly the visible, filtered items.
  */
 @Composable
-fun SelectionTopBar(ui: LibraryUi, modifier: Modifier = Modifier) {
+fun SelectionTopBar(ui: LibraryUi, modifier: Modifier = Modifier, backdrop: Backdrop? = LocalBackdrop.current) {
     val selection = ui.selection
     val count = selection.ids.size
-    Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = modifier.fillMaxWidth().testTag(UiTags.LIB_SELECTION_BAR)) {
+    val glassOn = LocalLiquidGlass.current && backdrop != null
+    val glassMod = if (glassOn) {
+        Modifier.liquidGlassChrome(
+            shape = RectangleShape,
+            preset = LiquidGlassPreset.Overlay,
+            backdrop = backdrop,
+            tint = MaterialTheme.colorScheme.primaryContainer,
+            isDark = Studio.colors.dark,
+        )
+    } else Modifier
+    Surface(
+        color = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+        modifier = modifier.fillMaxWidth().then(glassMod).testTag(UiTags.LIB_SELECTION_BAR),
+    ) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { selection.clear() }, modifier = Modifier.testTag(UiTags.LIB_SELECT_CLOSE)) { Icon(Icons.Outlined.Close, contentDescription = "Cancel selection") }
             Text(
@@ -412,7 +432,21 @@ private fun SelectionActionBar(ui: LibraryUi) {
     var sawDeleting by remember { mutableStateOf(false) }
     // The selection stays (disabled, with progress) while a delete runs, and ends with it.
     LaunchedEffect(deleting) { if (deleting) sawDeleting = true else if (sawDeleting) { sawDeleting = false; selection.clear() } }
-    Surface(color = bar, modifier = Modifier.fillMaxWidth().testTag(UiTags.LIB_SELECTION_ACTIONS)) {
+    val glassOn = LocalLiquidGlass.current
+    val actionShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    val glassMod = if (glassOn) {
+        Modifier.liquidGlassChrome(
+            shape = actionShape,
+            preset = LiquidGlassPreset.BottomNavigation,
+            tint = bar,
+            isDark = dark,
+        )
+    } else Modifier
+    Surface(
+        color = if (glassOn) Color.Transparent else bar,
+        shape = actionShape,
+        modifier = Modifier.fillMaxWidth().then(glassMod).testTag(UiTags.LIB_SELECTION_ACTIONS),
+    ) {
         if (deleting) {
             Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 24.dp).testTag("selection-deleting").semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = ink)

@@ -1,6 +1,7 @@
 package com.muvipattern.studio.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.Button
@@ -71,18 +77,24 @@ fun HomeScreen(ui: LibraryUi, spaces: List<Space>, padding: PaddingValues) {
     val editor = rememberPageEditor(Page.Library, ui.vm.prefs)
 
     val listState = rememberLazyListState()
-    Column(Modifier.fillMaxSize()) {
-        // pinned: the title (or the selection bar) stays while the page scrolls
-        if (ui.selection.mode) SelectionTopBar(ui) else TabHeader(ui.vm, "Library", listState, extra = { EditPageButton(editor, "Library") })
+    val screenBackdrop = rememberLayerBackdrop()
+    val headerPx = remember { mutableIntStateOf(0) }
+    val headerDp = with(LocalDensity.current) { headerPx.intValue.toDp() }
+    Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.weight(1f).fillMaxWidth().testTag(UiTags.LIB_LIST), state = listState,
-            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 24.dp),
+            Modifier.fillMaxSize().layerBackdrop(screenBackdrop).testTag(UiTags.LIB_LIST), state = listState,
+            contentPadding = PaddingValues(top = headerDp, bottom = padding.calculateBottomPadding() + 24.dp),
         ) {
             // not read yet: the spaces show, the sections follow (never the empty state first)
             editor.sections.forEach { pref -> if (pref.id == "spaces" || (total ?: 0) > 0) librarySection(content, pref, editor.edit(pref)) }
             if (total == 0) item("empty", contentType = "empty") { LibraryEmptyState(ui, spaces) }
         }
-        if (editor.editing) EditBar(ui.vm.prefs, editor)
+        // pinned over the list so scrolling content refracts through the glass header
+        Box(Modifier.align(Alignment.TopCenter).onSizeChanged { headerPx.intValue = it.height }) {
+            if (ui.selection.mode) SelectionTopBar(ui, backdrop = screenBackdrop)
+            else TabHeader(ui.vm, "Library", listState, backdrop = screenBackdrop, extra = { EditPageButton(editor, "Library") })
+        }
+        if (editor.editing) Box(Modifier.align(Alignment.BottomCenter)) { EditBar(ui.vm.prefs, editor) }
     }
 }
 

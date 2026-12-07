@@ -30,11 +30,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.muvipattern.studio.JobStatus
 import com.muvipattern.studio.ui.Destination
+import com.muvipattern.studio.ui.theme.LiquidGlassPreset
+import com.muvipattern.studio.ui.theme.LocalLiquidGlass
 import com.muvipattern.studio.ui.theme.Studio
+import com.muvipattern.studio.ui.theme.liquidGlassChrome
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -118,31 +125,16 @@ fun HomeTab(vm: StudioViewModel, ui: LibraryUi, contentPadding: PaddingValues, m
     val editor = rememberPageEditor(Page.Home, vm.prefs)
 
     val listState = rememberLazyListState()
-    Column(modifier.fillMaxSize()) {
-        // pinned: the title stays while the page scrolls, and its search button appears once the box below has scrolled away
+    val screenBackdrop = rememberLayerBackdrop()
+    val headerPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val headerDp = with(LocalDensity.current) { headerPx.intValue.toDp() }
+    Box(modifier.fillMaxSize()) {
         val isDark = Studio.colors.dark
-        TabHeader(
-            vm,
-            greet,
-            listState,
-            Modifier.testTag(UiTags.HOME_SCREEN),
-            searchAfter = 0,
-            extra = {
-                IconButton(
-                    onClick = {
-                        vm.prefs.chooseTheme(if (isDark) com.muvipattern.studio.ui.theme.ThemeMode.LIGHT else com.muvipattern.studio.ui.theme.ThemeMode.DARK)
-                    },
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-                        contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
-                    )
-                }
-                EditPageButton(editor, "Home")
-            },
-        )
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(UiTags.HOME_LIST), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
+        LazyColumn(
+            Modifier.fillMaxSize().layerBackdrop(screenBackdrop).testTag(UiTags.HOME_LIST),
+            state = listState,
+            contentPadding = PaddingValues(top = headerDp, bottom = contentPadding.calculateBottomPadding()),
+        ) {
             item("box", contentType = "box") { BigBox(vm, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             item("bento", contentType = "bento") {
                 val queuedCount = remember(jobs) { jobs.count { it.status.active } }
@@ -175,7 +167,30 @@ fun HomeTab(vm: StudioViewModel, ui: LibraryUi, contentPadding: PaddingValues, m
                 EmptyState(art = EmptyArt.LIBRARY, title = title, body = body, modifier = Modifier.fillMaxWidth().heightIn(min = 280.dp).testTag(UiTags.HOME_EMPTY))
             }
         }
-        if (editor.editing) EditBar(vm.prefs, editor)
+        // pinned over the list so scrolling content refracts through the glass header
+        TabHeader(
+            vm,
+            greet,
+            listState,
+            Modifier.align(Alignment.TopCenter).onSizeChanged { headerPx.intValue = it.height }.testTag(UiTags.HOME_SCREEN),
+            searchAfter = 0,
+            backdrop = screenBackdrop,
+            extra = {
+                IconButton(
+                    onClick = {
+                        vm.prefs.chooseTheme(if (isDark) com.muvipattern.studio.ui.theme.ThemeMode.LIGHT else com.muvipattern.studio.ui.theme.ThemeMode.DARK)
+                    },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                        contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
+                    )
+                }
+                EditPageButton(editor, "Home")
+            },
+        )
+        if (editor.editing) Box(Modifier.align(Alignment.BottomCenter)) { EditBar(vm.prefs, editor) }
         ReviewSheet(vm)
     }
 }
@@ -247,10 +262,20 @@ private fun BentoCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val glassOn = LocalLiquidGlass.current
+    val cardShape = RoundedCornerShape(22.dp)
+    val glassMod = if (glassOn) {
+        Modifier.liquidGlassChrome(
+            shape = cardShape,
+            preset = LiquidGlassPreset.Card,
+            tint = bg,
+            isDark = Studio.colors.dark,
+        )
+    } else Modifier
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = bg,
-        modifier = modifier.clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
+        shape = cardShape,
+        color = if (glassOn) Color.Transparent else bg,
+        modifier = modifier.clip(cardShape).then(glassMod).clickable(onClick = onClick),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -269,6 +269,45 @@ fun Modifier.liquidGlassChrome(
 }
 
 /**
+ * Subtle ambient background wash for the background-only sibling layer (`bgBackdrop`).
+ * Gives cards, panes, and floating pills gentle optical depth and color variation to refract
+ * while preserving text legibility and light/dark contrast.
+ */
+@Composable
+fun Modifier.ambientGlassBackground(): Modifier {
+    val bg = MaterialTheme.colorScheme.background
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val isDark = Studio.colors.dark
+    val glassEnabled = LocalLiquidGlass.current
+    if (!glassEnabled) return this.background(bg)
+    return this
+        .background(bg)
+        .drawWithCache {
+            val topGlow = Brush.radialGradient(
+                colors = listOf(
+                    primary.copy(alpha = if (isDark) 0.14f else 0.08f),
+                    Color.Transparent,
+                ),
+                center = androidx.compose.ui.geometry.Offset(size.width * 0.2f, size.height * 0.12f),
+                radius = (size.maxDimension * 0.65f).coerceAtLeast(1f),
+            )
+            val bottomGlow = Brush.radialGradient(
+                colors = listOf(
+                    tertiary.copy(alpha = if (isDark) 0.10f else 0.06f),
+                    Color.Transparent,
+                ),
+                center = androidx.compose.ui.geometry.Offset(size.width * 0.85f, size.height * 0.78f),
+                radius = (size.maxDimension * 0.60f).coerceAtLeast(1f),
+            )
+            onDrawBehind {
+                drawRect(topGlow)
+                drawRect(bottomGlow)
+            }
+        }
+}
+
+/**
  * Fallback for API < 31, previews, or missing sibling backdrop:
  * theme-keyed translucent substrate + whisper of top light (alpha <= 0.10). No fake strokes or diagonal gloss.
  */
