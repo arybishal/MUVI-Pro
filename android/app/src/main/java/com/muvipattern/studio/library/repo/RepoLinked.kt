@@ -103,7 +103,9 @@ internal class RepoLinked(private val core: RepoCore) {
      */
     internal fun linkFolder(treeUri: String, spaceId: String): ImportResult {
         val media = core.linked ?: return ImportResult(0, 0, 1, listOf("Media linking is not available."))
-        val space = core.small.spaces.firstOrNull { it.id == spaceId }
+        val space = core.small.spaces.firstOrNull { it.id == spaceId || core.small.modelIds[it.id] == spaceId }
+            ?: SpaceLogic.withDefaults(core.host.settings.value.library.spaces)
+                .firstOrNull { it.id == spaceId }?.toLib()
             ?: return ImportResult(0, 0, 1, listOf("Space not found."))
         val found = media.scanFolder(treeUri, space.ignore.orEmpty())
             ?: return ImportResult(0, 0, 1, listOf("Could not read this folder."))

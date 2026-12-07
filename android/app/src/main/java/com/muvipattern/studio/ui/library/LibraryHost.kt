@@ -8,6 +8,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewModelScope
@@ -38,7 +39,7 @@ fun rememberLibraryUi(vm: StudioViewModel, state: LibrarySheetState): LibraryUi 
             }
         }
     }
-    var pickerSpace by remember { mutableStateOf<String?>(null) }
+    var pickerSpace by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> pickerSpace?.let { vm.spaces.importFiles(uris, it) } }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         val space = pickerSpace
