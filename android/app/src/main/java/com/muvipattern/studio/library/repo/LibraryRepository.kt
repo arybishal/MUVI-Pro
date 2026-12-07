@@ -1086,6 +1086,8 @@ internal class LibraryRepository(
 
     override fun importFiles(uris: List<String>, spaceId: String): ImportResult = importsPart.importFiles(uris, spaceId)
 
+    override fun linkFolder(treeUri: String, spaceId: String): ImportResult = linkedPart.linkFolder(treeUri, spaceId)
+
     override fun earlierFilesPermissions(): List<String> = importsPart.earlierFilesPermissions()
 
     override fun adoptEarlierFiles(): Int = importsPart.adoptEarlierFiles()

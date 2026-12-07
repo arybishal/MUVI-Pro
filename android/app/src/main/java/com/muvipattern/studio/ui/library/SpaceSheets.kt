@@ -141,7 +141,7 @@ fun AddFromLibrarySheet(ui: LibraryUi, space: Space, onDismiss: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Add to ${space.name}", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
             }
-            // The other two ways in next to the library picker below: a link (the normal review, saved to this space) and files on the device.
+            // The other ways in next to the library picker below: a link, files on the device, or linking a media folder in place.
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { onDismiss(); ui.sheet(LibrarySheet.AddFromLink(space)) }, enabled = busy == null,
@@ -151,6 +151,10 @@ fun AddFromLibrarySheet(ui: LibraryUi, space: Space, onDismiss: () -> Unit) {
                     onClick = { onDismiss(); ui.addFiles(space.id) }, enabled = busy == null,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(UiTags.ADD_DEVICE),
                 ) { Text("Device files", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                OutlinedButton(
+                    onClick = { onDismiss(); ui.linkFolder(space.id) }, enabled = busy == null,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("add-media-folder"),
+                ) { Text("Media folder", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
             }
             SearchField(query, { query = it }, "Search your library", Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag(UiTags.ADD_SEARCH))
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {

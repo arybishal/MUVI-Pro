@@ -57,6 +57,22 @@ internal class SpaceActions(private val host: SpaceActionsHost) {
         }
     }
 
+    /** Links all media files in a picked folder ([treeUri]) into [space] in place without copying or moving them. */
+    fun linkFolder(treeUri: Uri, space: String) {
+        host.scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { host.lib.linkFolder(treeUri.toString(), space) }
+                val name = host.spaceName(space) ?: "the space"
+                host.say(buildString {
+                    if (result.added > 0) append(if (result.added == 1) "Linked 1 media file in $name (nothing copied or moved)" else "Linked ${result.added} media files in $name (nothing copied or moved)")
+                    if (result.duplicates > 0) { if (isNotEmpty()) append(". "); append(if (result.duplicates == 1) "1 was already linked" else "${result.duplicates} were already linked") }
+                    if (result.failed > 0) { if (isNotEmpty()) append(". "); append(result.errors.firstOrNull() ?: "Could not read this folder") }
+                    if (isEmpty()) append("No new media files found in this folder")
+                })
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { host.say(friendly(e, "Could not link this media folder.")) }
+        }
+    }
+
     fun adoptEarlierFiles() {
         host.scope.launch {
             try {

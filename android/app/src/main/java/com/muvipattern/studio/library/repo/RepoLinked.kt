@@ -1,5 +1,6 @@
 package com.muvipattern.studio.library.repo
 
+import com.muvipattern.studio.ImportResult
 import com.muvipattern.studio.LibraryItemKind
 import com.muvipattern.studio.SpaceLogic
 import com.muvipattern.studio.core.library.LibItem
@@ -94,5 +95,42 @@ internal class RepoLinked(private val core: RepoCore) {
             core.locators.putAll(newLocators)
             core.addItems(newItems, newExtras)
         }
+    }
+
+    /**
+     * Links all media files inside a picked folder ([treeUri]) into [spaceId] in place, without copying or moving them.
+     * Each discovered file keeps its original location and is indexed as a linked item.
+     */
+    internal fun linkFolder(treeUri: String, spaceId: String): ImportResult {
+        val media = core.linked ?: return ImportResult(0, 0, 1, listOf("Media linking is not available."))
+        val space = core.small.spaces.firstOrNull { it.id == spaceId }
+            ?: return ImportResult(0, 0, 1, listOf("Space not found."))
+        val found = media.scanFolder(treeUri, space.ignore.orEmpty())
+            ?: return ImportResult(0, 0, 1, listOf("Could not read this folder."))
+        val knownUris = core.locators.all().values.mapTo(HashSet()) { it.uri }
+        val newItems = ArrayList<LibItem>()
+        val newExtras = ArrayList<com.muvipattern.studio.core.library.OpDraft>()
+        val newLocators = HashMap<String, LinkedLocator>()
+        var duplicates = 0
+        val now = core.now().toDouble()
+        for (file in found) {
+            if (file.uri in knownUris) {
+                duplicates++
+                continue
+            }
+            knownUris += file.uri
+            val itemId = core.newId()
+            val rel = if (file.relativeDir.isEmpty()) file.name else "${file.relativeDir}/${file.name}"
+            val place = "$LINKED_PREFIX$spaceId/$rel"
+            val title = file.name.substringBeforeLast('.', file.name)
+            newItems += LibItem(id = itemId, space = spaceId, place = place, addedAt = now, kind = file.kind, title = title)
+            newExtras += LibraryMapping.reviseDraft(itemId, "uri:${file.uri}", file.size, emptyList())
+            newLocators[itemId] = LinkedLocator(file.uri, file.path, file.size, file.mtime, owned = false)
+        }
+        if (newItems.isNotEmpty()) {
+            core.locators.putAll(newLocators)
+            core.addItems(newItems, newExtras)
+        }
+        return ImportResult(newItems.size, duplicates, 0)
     }
 }

@@ -244,6 +244,9 @@ interface LibraryApi : DeviceMusicApi {
     /** Same as [import] with the details the UI needs for its message. */
     fun importFiles(uris: List<String>, spaceId: String): ImportResult
 
+    /** Links all media files inside a picked folder ([treeUri]) into [spaceId] in place, without copying or moving them. */
+    fun linkFolder(treeUri: String, spaceId: String): ImportResult = ImportResult(0, 0, 0, emptyList())
+
     /**
      * Permissions the UI must request before [adoptEarlierFiles] (READ_MEDIA_AUDIO + READ_MEDIA_VIDEO on Android 13+,
      * READ_EXTERNAL_STORAGE on 12 and below, none on 9 or below with the legacy write permission). Empty when already granted.

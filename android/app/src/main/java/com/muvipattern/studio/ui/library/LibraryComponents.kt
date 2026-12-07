@@ -284,6 +284,7 @@ class LibraryUi(
     val sheet: (LibrarySheet) -> Unit,
     val selection: Selection,
     val addFiles: (String) -> Unit,
+    val linkFolder: (String) -> Unit = {},
 ) {
     val browse: LibraryBrowse get() = vm.lib.browse
 

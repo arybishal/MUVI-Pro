@@ -14,8 +14,8 @@ android {
         applicationId = "com.muvipattern.studio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 37
-        versionName = "1.1.7"
+        versionCode = 38
+        versionName = "1.1.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         // Cloud accounts: the public client ids of this build (build variables, never secrets; empty means the provider shows "Not available in this build").

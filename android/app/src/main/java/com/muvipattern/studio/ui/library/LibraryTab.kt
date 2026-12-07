@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Movie
@@ -501,6 +502,9 @@ fun SpaceEmpty(ui: LibraryUi, space: Space, modifier: Modifier = Modifier) {
                 ) { Text("Paste a link") }
                 OutlinedButton(onClick = { ui.addFiles(space.id) }, modifier = Modifier.heightIn(min = 48.dp).testTag("empty-add-files")) {
                     Icon(Icons.Outlined.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Add files")
+                }
+                OutlinedButton(onClick = { ui.linkFolder(space.id) }, modifier = Modifier.heightIn(min = 48.dp).testTag("empty-link-folder")) {
+                    Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Use media folder")
                 }
             }
         },

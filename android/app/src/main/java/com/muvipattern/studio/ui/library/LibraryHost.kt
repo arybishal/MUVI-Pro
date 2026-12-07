@@ -1,5 +1,6 @@
 package com.muvipattern.studio.ui.library
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -39,7 +40,18 @@ fun rememberLibraryUi(vm: StudioViewModel, state: LibrarySheetState): LibraryUi 
     }
     var pickerSpace by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> pickerSpace?.let { vm.spaces.importFiles(uris, it) } }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val space = pickerSpace
+        if (uri != null && space != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            vm.spaces.linkFolder(uri, space)
+        }
+    }
     return remember(vm, context) {
-        LibraryUi(vm, context, { state.sheet = it }, selection) { space -> pickerSpace = space; picker.launch(arrayOf("audio/*", "video/*", "image/*")) }
+        LibraryUi(
+            vm, context, { state.sheet = it }, selection,
+            addFiles = { space -> pickerSpace = space; picker.launch(arrayOf("audio/*", "video/*", "image/*")) },
+            linkFolder = { space -> pickerSpace = space; folderPicker.launch(null) },
+        )
     }
 }
